@@ -1,65 +1,211 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect } from "react";
+import { useStore } from "@/store/useStore";
+import { connectWebSocket } from "@/lib/websocket";
+import { fetchHealth, resetDemo } from "@/lib/api/systemApi";
+import { fetchFleet } from "@/lib/api/machineApi";
+import { fetchInventory } from "@/lib/api/inventoryApi";
+import { fetchOpenIncidents } from "@/lib/api/incidentApi";
+import { updateSystemHealth, setResetting, resetDashboard } from "@/store/actions/systemActions";
+import { loadMachines } from "@/store/actions/machineActions";
+import { loadInventory, saveReorderResult } from "@/store/actions/inventoryActions";
+import { loadIncidents } from "@/store/actions/incidentActions";
+import EscalationBanner from "@/components/escalation/EscalationBanner";
+import AgentLogPanel from "@/components/agents/AgentLogPanel";
+import InventoryTable from "@/components/inventory/InventoryTable";
+
+// ─── Initial data fetch ───────────────────────────────────────────────────────
+// Fetches all data needed on mount
+// Also called after DEMO_RESET to repopulate store
+
+const fetchAll = async () => {
+  try {
+    const [health, machines, inventory, incidents] = await Promise.all([
+      fetchHealth(),
+      fetchFleet(),
+      fetchInventory(),
+      fetchOpenIncidents(),
+    ]);
+
+    updateSystemHealth(health);
+    loadMachines(machines);
+    loadInventory(inventory);
+    loadIncidents(incidents);
+  } catch (err) {
+    console.error("[page] Initial fetch failed:", err);
+  }
+};
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function DashboardPage() {
+  const systemStatus = useStore((s) => s.systemStatus);
+  const systemHealth = useStore((s) => s.systemHealth);
+  const isResetting = useStore((s) => s.isResetting);
+  const lastReorder = useStore((s) => s.lastReorder);
+
+  // ── Mount: fetch data + connect WebSocket ──────────────────────────────────
+  useEffect(() => {
+    fetchAll();
+
+    const cleanup = connectWebSocket(
+      process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:8080/ws"
+    );
+
+    return cleanup;
+  }, []);
+
+  // ── Re-fetch after demo reset ──────────────────────────────────────────────
+  // isResetting flips to false inside resetDashboard()
+  // This effect fires after store clears, repopulating with fresh data
+  useEffect(() => {
+    if (!isResetting) return;
+    fetchAll();
+  }, [isResetting]);
+
+  // ── Health poll — every 30 seconds ─────────────────────────────────────────
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const health = await fetchHealth();
+        updateSystemHealth(health);
+      } catch {
+        // silently fail — status bar will show last known state
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // ── Demo reset handler ─────────────────────────────────────────────────────
+  const handleReset = async () => {
+    try {
+      setResetting(true);
+      await resetDemo();
+      resetDashboard(); // clears store — triggers re-fetch via isResetting effect
+      if (lastReorder) {
+        saveReorderResult(lastReorder);
+      } // clear last reorder result
+    } catch (err) {
+      console.error("[page] Demo reset failed:", err);
+      setResetting(false);
+    }
+  };
+
+  // ── Status bar color ───────────────────────────────────────────────────────
+  const statusColor: Record<string, string> = {
+    healthy: "#0f0",
+    degraded: "#f80",
+    down: "#f44",
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main
+      style={{
+        padding: 24,
+        backgroundColor: "#0d0d0d",
+        minHeight: "100vh",
+        color: "#eee",
+      }}
+    >
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 24,
+        }}
+      >
+        <h1 style={{ letterSpacing: 2, margin: 0 }}>
+          BharatAuto — Manufacturing Command Center
+        </h1>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          {/* System health indicator */}
+          {systemHealth && (
+            <div style={{ fontSize: 12, color: "#aaa" }}>
+              <span style={{ color: statusColor[systemStatus], fontWeight: "bold" }}>
+                ● {systemStatus.toUpperCase()}
+              </span>
+              {" · "}
+              Java: {systemHealth.java}
+              {" · "}
+              Python: {systemHealth.python}
+              {" · "}
+              Simulator: {systemHealth.simulator}
+            </div>
+          )}
+
+          {/* Demo reset button */}
+          <button
+            onClick={handleReset}
+            disabled={isResetting}
+            style={{
+              padding: "6px 14px",
+              backgroundColor: isResetting ? "#333" : "#1a1a1a",
+              color: isResetting ? "#666" : "#eee",
+              border: "1px solid #444",
+              borderRadius: 4,
+              cursor: isResetting ? "not-allowed" : "pointer",
+              fontSize: 13,
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {isResetting ? "Resetting…" : "Reset Demo"}
+          </button>
         </div>
-      </main>
-    </div>
+      </div>
+
+      {/* ── Escalation banner — always on top ───────────────────────────────── */}
+      <EscalationBanner />
+
+      {/* ── Last reorder result ─────────────────────────────────────────────── */}
+      {lastReorder && (
+        <div
+          style={{
+            border: "1px solid #333",
+            borderRadius: 4,
+            padding: "10px 14px",
+            marginBottom: 20,
+            fontSize: 13,
+            color: "#aaa",
+          }}
+        >
+          <strong style={{ color: "#8ff" }}>PO Placed: </strong>
+          {lastReorder.po_number}
+          {" · "}
+          Delivery: {lastReorder.expected_delivery}
+          {" · "}
+          Cost: ₹{lastReorder.estimated_cost.toLocaleString("en-IN")}
+          {" · "}
+          Priority:{" "}
+          <span
+            style={{
+              color: lastReorder.priority === "urgent" ? "#f80" : "#8f8",
+            }}
+          >
+            {lastReorder.priority}
+          </span>
+          {lastReorder.requires_approval && (
+            <span style={{ color: "#f44", marginLeft: 8 }}>
+              ⚠ Requires approval
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* ── Main grid ───────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: 32,
+        }}
+      >
+        <AgentLogPanel />
+        <InventoryTable />
+      </div>
+    </main>
   );
 }
