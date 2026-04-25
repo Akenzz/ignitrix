@@ -1,65 +1,128 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '@/store/useStore';
 import { machineState } from '@/types/machine';
 
-function FleetSummary() {
+// ─── Live clock (IST) ─────────────────────────────────────────────────────
+
+function useLiveClock() {
+  const [time, setTime] = useState('');
+  useEffect(() => {
+    const fmt = () =>
+      new Date().toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      });
+    setTime(fmt());
+    const id = setInterval(() => setTime(fmt()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+// ─── Fleet status counters ─────────────────────────────────────────────────
+
+function FleetStatus() {
   const machines = useStore((s) => s.machines);
-  const green = machines.filter((m) => machineState(m) === 'GREEN').length;
+  const green  = machines.filter((m) => machineState(m) === 'GREEN').length;
   const yellow = machines.filter((m) => machineState(m) === 'YELLOW').length;
-  const red = machines.filter((m) => machineState(m) === 'RED').length;
+  const red    = machines.filter((m) => machineState(m) === 'RED').length;
 
   return (
-    <div className="flex items-center gap-4 text-sm font-mono">
-      <span className="flex items-center gap-1.5">
-        <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
-        <span className="text-green-400">{green} OK</span>
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="inline-block h-2 w-2 rounded-full bg-amber-400" />
-        <span className="text-amber-400">{yellow} WARN</span>
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="inline-block h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-        <span className="text-red-400">{red} CRIT</span>
-      </span>
+    <div className="flex items-center gap-5">
+      <Pip count={green}  label="OK"   dotClass="bg-green-500"   textClass="text-green-400"  pulse={false} />
+      <Pip count={yellow} label="WARN" dotClass="bg-yellow-400"  textClass="text-yellow-400" pulse={false} />
+      <Pip count={red}    label="CRIT" dotClass="bg-red-500"     textClass="text-red-400"    pulse={red > 0} />
     </div>
   );
 }
 
-export function DashboardLayout({ children }: { children: React.ReactNode }) {
+function Pip({ count, label, dotClass, textClass, pulse }: {
+  count: number; label: string; dotClass: string; textClass: string; pulse: boolean;
+}) {
   return (
-    <div className="min-h-screen bg-[#07090f] text-gray-100 flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-gray-800 bg-[#0d1117]/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-xs font-bold text-white">
-              BA
-            </div>
-            <div>
-              <span className="text-sm font-semibold text-white">BharatAuto</span>
-              <span className="ml-2 text-xs text-gray-500">ColdGuard Dashboard</span>
-            </div>
+    <span className="flex items-center gap-1.5 text-xs font-mono">
+      <span className={`inline-block h-2 w-2 rounded-full ${dotClass}${pulse ? ' animate-pulse' : ''}`} />
+      <span className={textClass}>{count}</span>
+      <span className="text-zinc-600">{label}</span>
+    </span>
+  );
+}
+
+// ─── Connection status pill ────────────────────────────────────────────────
+
+function ConnectionPill() {
+  const connected = useStore((s) => s.wsConnected);
+  return (
+    <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider transition-colors duration-500 ${
+      connected
+        ? 'border-green-500/30 bg-green-500/10 text-green-400'
+        : 'border-red-500/30 bg-red-500/10 text-red-400'
+    }`}>
+      <span className={`inline-block h-1.5 w-1.5 rounded-full ${connected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+      {connected ? 'LIVE' : 'DISCONNECTED'}
+    </div>
+  );
+}
+
+// ─── Layout ────────────────────────────────────────────────────────────────
+
+export interface DashboardLayoutProps {
+  children: React.ReactNode;
+  /** EscalationBanner slot — Person 2 passes their component here */
+  banner?: React.ReactNode;
+}
+
+export function DashboardLayout({ children, banner }: DashboardLayoutProps) {
+  const clock = useLiveClock();
+
+  return (
+    <div className="h-full flex flex-col bg-[#09090b] text-[#fafafa]">
+
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <header className="flex-none flex items-center justify-between px-6 h-14 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur-sm z-40">
+
+        {/* Left: plant identity */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-blue-600 text-[10px] font-bold text-white select-none">
+            BA
           </div>
-          <FleetSummary />
-          <div className="flex items-center gap-2 text-xs text-gray-500 font-mono">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-            LIVE
+          <div className="leading-tight">
+            <p className="text-sm font-semibold text-white tracking-tight">
+              Bharat Auto Components
+            </p>
+            <p className="text-[10px] text-zinc-500 font-mono">Pune Plant · ColdGuard v1</p>
           </div>
+        </div>
+
+        {/* Centre: fleet status */}
+        <FleetStatus />
+
+        {/* Right: clock + connection */}
+        <div className="flex items-center gap-4">
+          <div className="text-right">
+            <p className="text-xs font-mono text-zinc-300 tabular-nums">{clock}</p>
+            <p className="text-[9px] text-zinc-600 font-mono">IST</p>
+          </div>
+          <ConnectionPill />
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">
+      {/* ── EscalationBanner slot ──────────────────────────────────────── */}
+      {/* Fixed-height slot so banner appearance doesn't shift the grid.   */}
+      {/* Person 2's <EscalationBanner /> slides into this reserved space. */}
+      <div className="flex-none h-10 relative overflow-visible z-30">
+        {banner ?? null}
+      </div>
+
+      {/* ── Main content area ──────────────────────────────────────────── */}
+      <main className="flex-1 min-h-0 px-4 pb-3 pt-1 overflow-hidden">
         {children}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-gray-800 px-6 py-3 text-center text-xs text-gray-600">
-        BharatAuto ColdGuard · Agentic AI · IGNITRIX Hackathon 2026
-      </footer>
     </div>
   );
 }

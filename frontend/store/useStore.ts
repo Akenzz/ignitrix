@@ -5,16 +5,11 @@ import type { Machine } from '@/types/machine';
 
 interface MachinesSlice {
   machines: Machine[];
+  wsConnected: boolean;
   setMachines: (machines: Machine[]) => void;
-  updateMachineSensors: (
-    machineId: string,
-    patch: Partial<Machine>,
-  ) => void;
-  updateMachineField: <K extends keyof Machine>(
-    machineId: string,
-    field: K,
-    value: Machine[K],
-  ) => void;
+  setWsConnected: (connected: boolean) => void;
+  updateMachineSensors: (machineId: string, patch: Partial<Machine>) => void;
+  updateMachineField: <K extends keyof Machine>(machineId: string, field: K, value: Machine[K]) => void;
 }
 
 // --- Stub slices for Person 2 — do not implement these ---
@@ -36,8 +31,11 @@ type StoreState = MachinesSlice & AgentLogsSlice & EscalationSlice & InventorySl
 export const useStore = create<StoreState>()((set) => ({
   // machines slice
   machines: [],
+  wsConnected: false,
 
   setMachines: (machines) => set({ machines }),
+
+  setWsConnected: (connected) => set({ wsConnected: connected }),
 
   updateMachineSensors: (machineId, patch) =>
     set((state) => ({
