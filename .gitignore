@@ -1,0 +1,52 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python cache / tooling
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+*/venv/
+*/.venv/
+
+# Environment files / secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Runtime artifacts
+*.log
+reports/*.json
+
+# SQLite databases and WAL/SHM sidecar files
+*.db
+*.db-wal
+*.db-shm
+
+# ML artifacts
+*.joblib
+*.pkl
+*.onnx
+*.h5
+*.pt
+*.png
+
+# Build artifacts
+dist/
+build/
+*.egg-info/

@@ -1,0 +1,42 @@
+{
+  "incident": {
+    "id": "INC-1003",
+    "type": "supplychain",
+    "machine_id": null,
+    "sku_id": "SKU-BEARING-7204",
+    "severity": "resolved",
+    "status": "resolved",
+    "financial_impact_inr": 320000.0,
+    "created_at": "2026-04-21T13:05:42.243635+00:00",
+    "resolved_at": "2026-04-21T16:05:42.243635+00:00"
+  },
+  "machine": null,
+  "inventory_item": {
+    "sku_id": "SKU-BEARING-7204",
+    "sku_name": "Angular Contact Bearing 7204",
+    "qty_on_hand": 6,
+    "unit_cost": 1800.0,
+    "reorder_point": 18,
+    "daily_burn_rate": 2.0,
+    "category": "bearing"
+  },
+  "related_escalations": [],
+  "agent_logs": [
+    {
+      "id": 6,
+      "agent_type": "supplychain",
+      "input_summary": "Bearing shortage",
+      "reasoning_trace": "Checked lead times and issued emergency reorder.",
+      "actions_taken": "[\"get_inventory_level\", \"get_supplier_eta\", \"trigger_reorder\"]",
+      "created_at": "2026-04-25T13:05:42.292953+00:00",
+      "incident_id": "INC-1003"
+    }
+  ],
+  "summary": {
+    "severity": "resolved",
+    "status": "resolved",
+    "financial_impact_inr": 320000.0,
+    "event_count": 2
+  },
+  "generated_at": "2026-04-25T13:10:18.442883+00:00"
+}

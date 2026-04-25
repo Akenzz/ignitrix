@@ -1,0 +1,54 @@
+{
+  "incident": {
+    "id": "INC-1002",
+    "type": "production",
+    "machine_id": "M5",
+    "sku_id": null,
+    "severity": "resolved",
+    "status": "resolved",
+    "financial_impact_inr": 180000.0,
+    "created_at": "2026-04-17T13:05:42.243635+00:00",
+    "resolved_at": "2026-04-17T14:05:42.243635+00:00"
+  },
+  "machine": {
+    "id": "M5",
+    "name": "CNC Lathe B2",
+    "type": "CNC Lathe",
+    "status": "running",
+    "health_score": 0.941605,
+    "tooling_type": "turning",
+    "location": "Line C",
+    "last_maintenance": "2026-04-14T13:05:41.948028+00:00",
+    "active_job_id": "JOB-443",
+    "spindle_vibration_rms": 3.032177323947716,
+    "motor_torque_current": 106.47713405677402,
+    "spindle_temp": 56.2025504835129,
+    "cutting_force_variance": 0.05730936998996971,
+    "coolant_flow_rate": 20.039444041765133,
+    "axis_position_error": 0.003247990050533893,
+    "spindle_speed_deviation": 1.2979149439986284,
+    "power_consumption_delta": 0.0435851038565761,
+    "current_anomaly_score": 0.0687,
+    "last_sensor_timestamp": "2026-04-25T13:10:09.832301+00:00"
+  },
+  "inventory_item": null,
+  "related_escalations": [],
+  "agent_logs": [
+    {
+      "id": 5,
+      "agent_type": "production",
+      "input_summary": "M5 quality drift",
+      "reasoning_trace": "Observed scrap risk, halted job to protect customer SLA.",
+      "actions_taken": "[\"get_machine_status\", \"halt_production_job\"]",
+      "created_at": "2026-04-25T13:05:42.292953+00:00",
+      "incident_id": "INC-1002"
+    }
+  ],
+  "summary": {
+    "severity": "resolved",
+    "status": "resolved",
+    "financial_impact_inr": 180000.0,
+    "event_count": 2
+  },
+  "generated_at": "2026-04-25T13:10:16.707430+00:00"
+}

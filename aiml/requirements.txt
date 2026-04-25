@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+websockets
+fastmcp
+groq
+scikit-learn
+xgboost
+pandas
+numpy
+joblib
+sqlalchemy
+requests
+python-dotenv
+reportlab
+matplotlib
+seaborn

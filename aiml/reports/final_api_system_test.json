@@ -1,0 +1,1193 @@
+{
+  "tested_at_utc": "2026-04-25T13:32:39.272107+00:00",
+  "results": {
+    "GET /fleet/status": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "machines": [
+          {
+            "machine_id": "M1",
+            "name": "CNC Mill A1",
+            "type": "CNC Mill",
+            "status": "running",
+            "health_score": 0.9379500000000001,
+            "tooling_type": "milling",
+            "location": "Line A",
+            "last_maintenance": "2026-04-17T13:05:41.948028+00:00",
+            "active_job_id": "JOB-437",
+            "current_anomaly_score": 0.073,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 2.8637171112959128,
+            "motor_torque_current": 107.12459481295727,
+            "spindle_temp": 55.1475459965926,
+            "cutting_force_variance": 0.04685239323984688,
+            "coolant_flow_rate": 19.91423063564832,
+            "axis_position_error": 0.0028930757934608406,
+            "spindle_speed_deviation": 0.8513586114892475,
+            "power_consumption_delta": 0.4232681731268918,
+            "active_job": "JOB-437"
+          },
+          {
+            "machine_id": "M10",
+            "name": "CNC Lathe B4",
+            "type": "CNC Lathe",
+            "status": "running",
+            "health_score": 0.97654,
+            "tooling_type": "turning",
+            "location": "Line E",
+            "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+            "active_job_id": null,
+            "current_anomaly_score": 0.0276,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.035351802718963,
+            "motor_torque_current": 107.64359457194094,
+            "spindle_temp": 56.699980159762305,
+            "cutting_force_variance": 0.05001964895846698,
+            "coolant_flow_rate": 20.057021308497994,
+            "axis_position_error": 0.0031889787720972835,
+            "spindle_speed_deviation": 0.9808465993514218,
+            "power_consumption_delta": 0.04002404229586368,
+            "active_job": null
+          },
+          {
+            "machine_id": "M11",
+            "name": "Grinding Center C3",
+            "type": "Grinding",
+            "status": "running",
+            "health_score": 0.973735,
+            "tooling_type": "grinding",
+            "location": "Line F",
+            "last_maintenance": "2026-04-22T13:05:41.948028+00:00",
+            "active_job_id": null,
+            "current_anomaly_score": 0.0309,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 2.9144516771436693,
+            "motor_torque_current": 106.69023386939449,
+            "spindle_temp": 56.83148877689856,
+            "cutting_force_variance": 0.04551561591752587,
+            "coolant_flow_rate": 20.26825220234996,
+            "axis_position_error": 0.0031489615000327305,
+            "spindle_speed_deviation": 1.0294753531715874,
+            "power_consumption_delta": 0.9580003759539485,
+            "active_job": null
+          },
+          {
+            "machine_id": "M12",
+            "name": "CNC Mill A5",
+            "type": "CNC Mill",
+            "status": "running",
+            "health_score": 0.954355,
+            "tooling_type": "milling",
+            "location": "Line F",
+            "last_maintenance": "2026-04-17T13:05:41.948028+00:00",
+            "active_job_id": null,
+            "current_anomaly_score": 0.0537,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.0432989428877955,
+            "motor_torque_current": 105.47349077620926,
+            "spindle_temp": 57.32575408665339,
+            "cutting_force_variance": 0.05317961714282878,
+            "coolant_flow_rate": 19.85755460466753,
+            "axis_position_error": 0.0035271767954270315,
+            "spindle_speed_deviation": 1.1893462197193,
+            "power_consumption_delta": 0.8251605197194987,
+            "active_job": null
+          },
+          {
+            "machine_id": "M2",
+            "name": "CNC Lathe B1",
+            "type": "CNC Lathe",
+            "status": "running",
+            "health_score": 0.898595,
+            "tooling_type": "turning",
+            "location": "Line A",
+            "last_maintenance": "2026-04-13T13:05:41.948028+00:00",
+            "active_job_id": "JOB-438",
+            "current_anomaly_score": 0.1193,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.007819087525745,
+            "motor_torque_current": 108.6992807846038,
+            "spindle_temp": 57.088459463959,
+            "cutting_force_variance": 0.05791648972341695,
+            "coolant_flow_rate": 20.209937327157682,
+            "axis_position_error": 0.0031845030368183014,
+            "spindle_speed_deviation": 1.2500160505503886,
+            "power_consumption_delta": 1.244706531650942,
+            "active_job": "JOB-438"
+          },
+          {
+            "machine_id": "M3",
+            "name": "Grinding Center C1",
+            "type": "Grinding",
+            "status": "running",
+            "health_score": 0.9762,
+            "tooling_type": "grinding",
+            "location": "Line B",
+            "last_maintenance": "2026-04-15T13:05:41.948028+00:00",
+            "active_job_id": "JOB-439",
+            "current_anomaly_score": 0.028,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 2.9425855745486187,
+            "motor_torque_current": 108.82498636590937,
+            "spindle_temp": 56.3957313858685,
+            "cutting_force_variance": 0.053472636061796364,
+            "coolant_flow_rate": 20.032576676935992,
+            "axis_position_error": 0.003343142465962601,
+            "spindle_speed_deviation": 1.1874179831043223,
+            "power_consumption_delta": 0.1809035208187304,
+            "active_job": "JOB-439"
+          },
+          {
+            "machine_id": "M4",
+            "name": "CNC Mill A2",
+            "type": "CNC Mill",
+            "status": "running",
+            "health_score": 0.9269000000000001,
+            "tooling_type": "milling",
+            "location": "Line B",
+            "last_maintenance": "2026-04-18T13:05:41.948028+00:00",
+            "active_job_id": "JOB-440",
+            "current_anomaly_score": 0.086,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.037896980937317,
+            "motor_torque_current": 109.99000295968281,
+            "spindle_temp": 56.808592492367374,
+            "cutting_force_variance": 0.053014155463523734,
+            "coolant_flow_rate": 20.06404219431955,
+            "axis_position_error": 0.0032613775149199923,
+            "spindle_speed_deviation": 1.07823483159335,
+            "power_consumption_delta": 1.1174771238322219,
+            "active_job": "JOB-440"
+          },
+          {
+            "machine_id": "M5",
+            "name": "CNC Lathe B2",
+            "type": "CNC Lathe",
+            "status": "running",
+            "health_score": 0.91092,
+            "tooling_type": "turning",
+            "location": "Line C",
+            "last_maintenance": "2026-04-14T13:05:41.948028+00:00",
+            "active_job_id": "JOB-443",
+            "current_anomaly_score": 0.1048,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 2.9344136287358427,
+            "motor_torque_current": 110.32192657046029,
+            "spindle_temp": 56.888734062773146,
+            "cutting_force_variance": 0.05272162971110356,
+            "coolant_flow_rate": 19.648868604025743,
+            "axis_position_error": 0.0034614186953390107,
+            "spindle_speed_deviation": 1.069930773551551,
+            "power_consumption_delta": -0.9709832315477585,
+            "active_job": "JOB-443"
+          },
+          {
+            "machine_id": "M6",
+            "name": "Grinding Center C2",
+            "type": "Grinding",
+            "status": "running",
+            "health_score": 0.92435,
+            "tooling_type": "grinding",
+            "location": "Line C",
+            "last_maintenance": "2026-04-16T13:05:41.948028+00:00",
+            "active_job_id": "JOB-442",
+            "current_anomaly_score": 0.089,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 2.779377014125119,
+            "motor_torque_current": 107.4916277186134,
+            "spindle_temp": 58.1451209488243,
+            "cutting_force_variance": 0.051979846098516136,
+            "coolant_flow_rate": 20.207933828544405,
+            "axis_position_error": 0.0036549050668995063,
+            "spindle_speed_deviation": 1.219822219359082,
+            "power_consumption_delta": -0.28327287307699267,
+            "active_job": "JOB-442"
+          },
+          {
+            "machine_id": "M7",
+            "name": "CNC Mill A3",
+            "type": "CNC Mill",
+            "status": "running",
+            "health_score": 0.15280499999999997,
+            "tooling_type": "milling",
+            "location": "Line D",
+            "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+            "active_job_id": "JOB-441",
+            "current_anomaly_score": 0.9967,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 7.943908536777128,
+            "motor_torque_current": 157.75074740764762,
+            "spindle_temp": 94.52062044248784,
+            "cutting_force_variance": 0.25,
+            "coolant_flow_rate": 8.032373341933996,
+            "axis_position_error": 0.03997475300276909,
+            "spindle_speed_deviation": 14.94515170337946,
+            "power_consumption_delta": 40.0,
+            "active_job": "JOB-441"
+          },
+          {
+            "machine_id": "M8",
+            "name": "CNC Lathe B3",
+            "type": "CNC Lathe",
+            "status": "running",
+            "health_score": 0.857965,
+            "tooling_type": "turning",
+            "location": "Line D",
+            "last_maintenance": "2026-04-20T13:05:41.948028+00:00",
+            "active_job_id": "JOB-444",
+            "current_anomaly_score": 0.1671,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.034199421095084,
+            "motor_torque_current": 110.34039355212988,
+            "spindle_temp": 57.72582797019171,
+            "cutting_force_variance": 0.057468285822175474,
+            "coolant_flow_rate": 20.096307145342106,
+            "axis_position_error": 0.003562282794467697,
+            "spindle_speed_deviation": 1.307689834465099,
+            "power_consumption_delta": -0.4796541782005239,
+            "active_job": "JOB-444"
+          },
+          {
+            "machine_id": "M9",
+            "name": "CNC Mill A4",
+            "type": "CNC Mill",
+            "status": "running",
+            "health_score": 0.793365,
+            "tooling_type": "milling",
+            "location": "Line E",
+            "last_maintenance": "2026-04-21T13:05:41.948028+00:00",
+            "active_job_id": null,
+            "current_anomaly_score": 0.2431,
+            "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+            "spindle_vibration_rms": 3.047553524217856,
+            "motor_torque_current": 109.51717828325552,
+            "spindle_temp": 58.99055964365457,
+            "cutting_force_variance": 0.05991541381662003,
+            "coolant_flow_rate": 19.58097613249359,
+            "axis_position_error": 0.0034990986018172236,
+            "spindle_speed_deviation": 1.3838986633155532,
+            "power_consumption_delta": 0.871081561076792,
+            "active_job": null
+          }
+        ]
+      }
+    },
+    "POST /predict/equipment": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "anomaly_score": 0.2632,
+        "failure_predicted": false,
+        "predicted_failure_hours": 53.05,
+        "failure_probability": 0.1767
+      }
+    },
+    "POST /predict/production": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "scrap_probability": 0.3733,
+        "risk_level": "medium"
+      }
+    },
+    "POST /predict/supplychain": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "stockout_probability": 0.6114,
+        "days_until_stockout": 0.0,
+        "recommended_reorder_qty": 196
+      }
+    },
+    "POST /agent/run (maintenance)": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "reasoning_trace": "",
+        "actions_taken": [
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "channel": "maintenance_channel",
+              "message": "Machine M7 has an anomaly score of 0.8800 and requires immediate attention",
+              "severity": "critical"
+            },
+            "result": {
+              "escalation_id": 13,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          },
+          {
+            "tool": "get_machine_status",
+            "arguments": {
+              "machine_id": "M7"
+            },
+            "result": {
+              "machine_id": "M7",
+              "name": "CNC Mill A3",
+              "type": "CNC Mill",
+              "status": "running",
+              "health_score": 0.15280499999999997,
+              "tooling_type": "milling",
+              "location": "Line D",
+              "active_job_id": "JOB-441",
+              "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+              "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+              "current_anomaly_score": 0.9967,
+              "readings": {
+                "spindle_vibration_rms": 7.943908536777128,
+                "motor_torque_current": 157.75074740764762,
+                "spindle_temp": 94.52062044248784,
+                "cutting_force_variance": 0.25,
+                "coolant_flow_rate": 8.032373341933996,
+                "axis_position_error": 0.03997475300276909,
+                "spindle_speed_deviation": 14.94515170337946,
+                "power_consumption_delta": 40.0
+              }
+            }
+          },
+          {
+            "tool": "get_inventory_level",
+            "arguments": {
+              "sku_id": "SPARE_PART_1"
+            },
+            "result": {
+              "error": "Inventory item SPARE_PART_1 not found"
+            }
+          },
+          {
+            "tool": "schedule_maintenance",
+            "arguments": {
+              "duration_hrs": 2,
+              "machine_id": "M7",
+              "reason": "High anomaly score and low health score",
+              "start_time": "2026-04-25T14:00:00"
+            },
+            "result": {
+              "scheduled": false,
+              "conflicts": [
+                "active_job:JOB-441"
+              ],
+              "job_id": "JOB-441",
+              "maintenance_id": 8,
+              "start_time": "2026-04-25T14:00:00",
+              "duration_hrs": 2,
+              "reason": "High anomaly score and low health score"
+            }
+          },
+          {
+            "tool": "halt_production_job",
+            "arguments": {
+              "job_id": "JOB-441",
+              "reason": "Machine M7 requires maintenance due to high anomaly score",
+              "safe_stop": true
+            },
+            "result": {
+              "job_id": "JOB-441",
+              "halted_at": "2026-04-25T13:32:44.801232+00:00",
+              "units_completed": 620,
+              "scrap_count": 6,
+              "safe_stop": true
+            }
+          },
+          {
+            "tool": "schedule_maintenance",
+            "arguments": {
+              "duration_hrs": 2,
+              "machine_id": "M7",
+              "reason": "High anomaly score and low health score",
+              "start_time": "2026-04-25T13:33:00"
+            },
+            "result": {
+              "scheduled": false,
+              "conflicts": [
+                "active_job:JOB-441"
+              ],
+              "job_id": "JOB-441",
+              "maintenance_id": 9,
+              "start_time": "2026-04-25T13:33:00",
+              "duration_hrs": 2,
+              "reason": "High anomaly score and low health score"
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "channel": "maintenance_channel",
+              "message": "Failed to schedule maintenance for Machine M7. Active job JOB-441 is still running.",
+              "severity": "critical"
+            },
+            "result": {
+              "escalation_id": 14,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          },
+          {
+            "tool": "halt_production_job",
+            "arguments": {
+              "job_id": "JOB-441",
+              "reason": "Machine M7 requires maintenance due to high anomaly score and failed scheduling attempt",
+              "safe_stop": true
+            },
+            "result": {
+              "job_id": "JOB-441",
+              "halted_at": "2026-04-25T13:32:47.069089+00:00",
+              "units_completed": 620,
+              "scrap_count": 6,
+              "safe_stop": true
+            }
+          },
+          {
+            "tool": "schedule_maintenance",
+            "arguments": {
+              "duration_hrs": 2,
+              "machine_id": "M7",
+              "reason": "High anomaly score and low health score",
+              "start_time": "2026-04-25T13:35:00"
+            },
+            "result": {
+              "scheduled": false,
+              "conflicts": [
+                "active_job:JOB-441"
+              ],
+              "job_id": "JOB-441",
+              "maintenance_id": 10,
+              "start_time": "2026-04-25T13:35:00",
+              "duration_hrs": 2,
+              "reason": "High anomaly score and low health score"
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "channel": "maintenance_channel",
+              "message": "Failed to schedule maintenance for Machine M7. Active job JOB-441 is still running despite halt request.",
+              "severity": "critical"
+            },
+            "result": {
+              "escalation_id": 15,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          }
+        ],
+        "status": "max_iterations_reached"
+      }
+    },
+    "POST /agent/run (production)": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "reasoning_trace": "",
+        "actions_taken": [
+          {
+            "tool": "halt_production_job",
+            "arguments": {
+              "job_id": "JOB-441",
+              "reason": "High scrap probability",
+              "safe_stop": true
+            },
+            "result": {
+              "job_id": "JOB-441",
+              "halted_at": "2026-04-25T13:32:49.004232+00:00",
+              "units_completed": 620,
+              "scrap_count": 6,
+              "safe_stop": true
+            }
+          },
+          {
+            "tool": "get_machine_status",
+            "arguments": {
+              "machine_id": "M7"
+            },
+            "result": {
+              "machine_id": "M7",
+              "name": "CNC Mill A3",
+              "type": "CNC Mill",
+              "status": "halted",
+              "health_score": 0.15280499999999997,
+              "tooling_type": "milling",
+              "location": "Line D",
+              "active_job_id": "JOB-441",
+              "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+              "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+              "current_anomaly_score": 0.9967,
+              "readings": {
+                "spindle_vibration_rms": 7.943908536777128,
+                "motor_torque_current": 157.75074740764762,
+                "spindle_temp": 94.52062044248784,
+                "cutting_force_variance": 0.25,
+                "coolant_flow_rate": 8.032373341933996,
+                "axis_position_error": 0.03997475300276909,
+                "spindle_speed_deviation": 14.94515170337946,
+                "power_consumption_delta": 40.0
+              }
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "message": "Job JOB-441 halted on machine M7 due to high scrap probability",
+              "severity": "high"
+            },
+            "result": {
+              "escalation_id": 16,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          },
+          {
+            "tool": "file_incident_report",
+            "arguments": {
+              "incident_id": "INC-20230425-001",
+              "include_agent_trace": true
+            },
+            "result": {
+              "error": "Incident INC-20230425-001 not found"
+            }
+          },
+          {
+            "tool": "file_incident_report",
+            "arguments": {
+              "incident_id": "INC-20230425-001",
+              "include_agent_trace": true
+            },
+            "result": {
+              "error": "Incident INC-20230425-001 not found"
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "message": "Failed to file incident report for job JOB-441 on machine M7",
+              "severity": "critical"
+            },
+            "result": {
+              "escalation_id": 17,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "message": "Failed to notify supervisor of incident report failure for job JOB-441 on machine M7",
+              "severity": "critical"
+            },
+            "result": {
+              "escalation_id": 18,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          },
+          {
+            "tool": "notify_supervisor",
+            "arguments": {
+              "message": "All notification attempts failed for job JOB-441 on machine M7",
+              "severity": "disaster"
+            },
+            "result": {
+              "escalation_id": 19,
+              "delivered": false,
+              "response_timeout_sec": 240,
+              "response": {
+                "error": "HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /api/escalate (Caused by NewConnectionError(\"HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [Errno 111] Connection refused\"))"
+              }
+            }
+          }
+        ],
+        "status": "max_iterations_reached"
+      }
+    },
+    "POST /agent/run (supplychain)": {
+      "status_code": null,
+      "ok": false,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Read timed out. (read timeout=30)"
+    },
+    "POST /agent/run (orchestrator)": {
+      "status_code": null,
+      "ok": false,
+      "error": "HTTPConnectionPool(host='127.0.0.1', port=8000): Read timed out. (read timeout=30)"
+    },
+    "GET /simulate/status": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "cycle": 4,
+        "demo_mode": true,
+        "inject_anomaly_machine": null,
+        "machines": [
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M1",
+            "readings": {
+              "spindle_vibration_rms": 2.740477757963196,
+              "motor_torque_current": 105.12073351384174,
+              "spindle_temp": 56.4574475183321,
+              "cutting_force_variance": 0.051464122206161214,
+              "coolant_flow_rate": 19.897099846694008,
+              "axis_position_error": 0.0025739100661135244,
+              "spindle_speed_deviation": 1.0066100053705327,
+              "power_consumption_delta": -0.6938735047151212
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0589,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.323
+            },
+            "active_job_id": "JOB-437",
+            "active_job": "JOB-437"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M10",
+            "readings": {
+              "spindle_vibration_rms": 2.9858651375477794,
+              "motor_torque_current": 105.83708271686793,
+              "spindle_temp": 56.222849571605856,
+              "cutting_force_variance": 0.05697790371914226,
+              "coolant_flow_rate": 20.194329171512724,
+              "axis_position_error": 0.003052525817836618,
+              "spindle_speed_deviation": 0.9326276583853399,
+              "power_consumption_delta": 0.7007213767136997
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0653,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.2679
+            },
+            "active_job_id": null,
+            "active_job": null
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M11",
+            "readings": {
+              "spindle_vibration_rms": 3.008031887248344,
+              "motor_torque_current": 104.88299419429855,
+              "spindle_temp": 55.88353817096813,
+              "cutting_force_variance": 0.051317762208829415,
+              "coolant_flow_rate": 20.15545407539792,
+              "axis_position_error": 0.002936743750799246,
+              "spindle_speed_deviation": 1.1560692464535978,
+              "power_consumption_delta": 0.8878986151804996
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0125,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.1254
+            },
+            "active_job_id": null,
+            "active_job": null
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M12",
+            "readings": {
+              "spindle_vibration_rms": 2.962324482585928,
+              "motor_torque_current": 108.21357269472351,
+              "spindle_temp": 56.55051485163821,
+              "cutting_force_variance": 0.05545072902652289,
+              "coolant_flow_rate": 20.52238639986933,
+              "axis_position_error": 0.002934110349866985,
+              "spindle_speed_deviation": 1.2068086602609545,
+              "power_consumption_delta": -0.044044449940920105
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0739,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.4295
+            },
+            "active_job_id": null,
+            "active_job": null
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M2",
+            "readings": {
+              "spindle_vibration_rms": 2.7149023863555017,
+              "motor_torque_current": 105.55990039065537,
+              "spindle_temp": 54.59921442037215,
+              "cutting_force_variance": 0.04846812892248173,
+              "coolant_flow_rate": 20.242634120764503,
+              "axis_position_error": 0.0032393732433955405,
+              "spindle_speed_deviation": 1.2144827677850725,
+              "power_consumption_delta": 0.7494654016137858
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0714,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.1375
+            },
+            "active_job_id": "JOB-438",
+            "active_job": "JOB-438"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M3",
+            "readings": {
+              "spindle_vibration_rms": 2.9022084484247377,
+              "motor_torque_current": 107.71396411234242,
+              "spindle_temp": 57.2717175291322,
+              "cutting_force_variance": 0.053273208338001726,
+              "coolant_flow_rate": 19.914845719561537,
+              "axis_position_error": 0.0033236647849614566,
+              "spindle_speed_deviation": 1.180852203130141,
+              "power_consumption_delta": -0.28238142619401774
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.0257,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.8896
+            },
+            "active_job_id": "JOB-439",
+            "active_job": "JOB-439"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M4",
+            "readings": {
+              "spindle_vibration_rms": 2.948966772252984,
+              "motor_torque_current": 108.03687532281249,
+              "spindle_temp": 56.98994029515472,
+              "cutting_force_variance": 0.057211615823045146,
+              "coolant_flow_rate": 20.49337754984319,
+              "axis_position_error": 0.0037396036151417797,
+              "spindle_speed_deviation": 1.3312862284261355,
+              "power_consumption_delta": -0.9259279628697481
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.1646,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.0715
+            },
+            "active_job_id": "JOB-440",
+            "active_job": "JOB-440"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M5",
+            "readings": {
+              "spindle_vibration_rms": 2.945602185060519,
+              "motor_torque_current": 105.58135289440399,
+              "spindle_temp": 57.38264659960943,
+              "cutting_force_variance": 0.05409595325304586,
+              "coolant_flow_rate": 20.597558822316646,
+              "axis_position_error": 0.003968364030765085,
+              "spindle_speed_deviation": 1.159887224688961,
+              "power_consumption_delta": 1.6447901848547586
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.1295,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.2695
+            },
+            "active_job_id": "JOB-443",
+            "active_job": "JOB-443"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M6",
+            "readings": {
+              "spindle_vibration_rms": 3.047351034651444,
+              "motor_torque_current": 109.8003917655319,
+              "spindle_temp": 57.21280266004415,
+              "cutting_force_variance": 0.06391862472437937,
+              "coolant_flow_rate": 20.564012057941536,
+              "axis_position_error": 0.0034698012626993295,
+              "spindle_speed_deviation": 1.2116705497274467,
+              "power_consumption_delta": 0.8390551894491196
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.2354,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.1749
+            },
+            "active_job_id": "JOB-442",
+            "active_job": "JOB-442"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M7",
+            "readings": {
+              "spindle_vibration_rms": 2.919629346851508,
+              "motor_torque_current": 108.60174857110671,
+              "spindle_temp": 56.47692626325308,
+              "cutting_force_variance": 0.06325289472674593,
+              "coolant_flow_rate": 20.11485280789496,
+              "axis_position_error": 0.003508490743596331,
+              "spindle_speed_deviation": 1.4071751462950213,
+              "power_consumption_delta": 0.3265885056989134
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.1817,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.2009
+            },
+            "active_job_id": "JOB-441",
+            "active_job": "JOB-441"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M8",
+            "readings": {
+              "spindle_vibration_rms": 2.9404997111665327,
+              "motor_torque_current": 107.80193703189308,
+              "spindle_temp": 56.78774585755479,
+              "cutting_force_variance": 0.06031493596872285,
+              "coolant_flow_rate": 19.808714223538736,
+              "axis_position_error": 0.0035280804052709746,
+              "spindle_speed_deviation": 1.3296699569322488,
+              "power_consumption_delta": -0.9541389213733578
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.1415,
+              "equipment_failure_predicted": false,
+              "production_scrap_probability": 0.3364
+            },
+            "active_job_id": "JOB-444",
+            "active_job": "JOB-444"
+          },
+          {
+            "timestamp": "2026-04-25T13:34:03.460839+00:00",
+            "machine_id": "M9",
+            "readings": {
+              "spindle_vibration_rms": 3.0069923431632226,
+              "motor_torque_current": 110.38653765499855,
+              "spindle_temp": 57.940211228823124,
+              "cutting_force_variance": 0.060081190227599335,
+              "coolant_flow_rate": 19.974214102853114,
+              "axis_position_error": 0.003747589423347833,
+              "spindle_speed_deviation": 1.5173295697265952,
+              "power_consumption_delta": -0.049252086716549126
+            },
+            "ml_scores": {
+              "equipment_anomaly_score": 0.24,
+              "equipment_failure_predicted": true,
+              "production_scrap_probability": 0.1333
+            },
+            "active_job_id": null,
+            "active_job": null
+          }
+        ],
+        "demo_overrides": {}
+      }
+    },
+    "GET /simulate/trigger-anomaly/M7": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "triggered": true,
+        "machine_id": "M7",
+        "cycles_to_peak": 18
+      }
+    },
+    "POST /demo/trigger-cascade": {
+      "status_code": 200,
+      "ok": true,
+      "response": {
+        "triggered": true,
+        "anomaly_machine": "M7",
+        "job_id": "JOB-441",
+        "sku_id": "SKU-BEARING-7204",
+        "demo_overrides": {
+          "JOB-441_scrap_probability": 0.72,
+          "SKU-BEARING-7204_days_remaining": 3.0,
+          "SKU-BEARING-7204_lead_time_days": 9.0
+        }
+      }
+    },
+    "WS /ws/sensor-stream": {
+      "status_code": null,
+      "ok": false,
+      "error": "timed out during opening handshake"
+    }
+  },
+  "machines_snapshot": [
+    {
+      "machine_id": "M1",
+      "name": "CNC Mill A1",
+      "type": "CNC Mill",
+      "status": "running",
+      "health_score": 0.9379500000000001,
+      "tooling_type": "milling",
+      "location": "Line A",
+      "last_maintenance": "2026-04-17T13:05:41.948028+00:00",
+      "active_job_id": "JOB-437",
+      "current_anomaly_score": 0.073,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 2.8637171112959128,
+      "motor_torque_current": 107.12459481295727,
+      "spindle_temp": 55.1475459965926,
+      "cutting_force_variance": 0.04685239323984688,
+      "coolant_flow_rate": 19.91423063564832,
+      "axis_position_error": 0.0028930757934608406,
+      "spindle_speed_deviation": 0.8513586114892475,
+      "power_consumption_delta": 0.4232681731268918,
+      "active_job": "JOB-437"
+    },
+    {
+      "machine_id": "M10",
+      "name": "CNC Lathe B4",
+      "type": "CNC Lathe",
+      "status": "running",
+      "health_score": 0.97654,
+      "tooling_type": "turning",
+      "location": "Line E",
+      "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+      "active_job_id": null,
+      "current_anomaly_score": 0.0276,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.035351802718963,
+      "motor_torque_current": 107.64359457194094,
+      "spindle_temp": 56.699980159762305,
+      "cutting_force_variance": 0.05001964895846698,
+      "coolant_flow_rate": 20.057021308497994,
+      "axis_position_error": 0.0031889787720972835,
+      "spindle_speed_deviation": 0.9808465993514218,
+      "power_consumption_delta": 0.04002404229586368,
+      "active_job": null
+    },
+    {
+      "machine_id": "M11",
+      "name": "Grinding Center C3",
+      "type": "Grinding",
+      "status": "running",
+      "health_score": 0.973735,
+      "tooling_type": "grinding",
+      "location": "Line F",
+      "last_maintenance": "2026-04-22T13:05:41.948028+00:00",
+      "active_job_id": null,
+      "current_anomaly_score": 0.0309,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 2.9144516771436693,
+      "motor_torque_current": 106.69023386939449,
+      "spindle_temp": 56.83148877689856,
+      "cutting_force_variance": 0.04551561591752587,
+      "coolant_flow_rate": 20.26825220234996,
+      "axis_position_error": 0.0031489615000327305,
+      "spindle_speed_deviation": 1.0294753531715874,
+      "power_consumption_delta": 0.9580003759539485,
+      "active_job": null
+    },
+    {
+      "machine_id": "M12",
+      "name": "CNC Mill A5",
+      "type": "CNC Mill",
+      "status": "running",
+      "health_score": 0.954355,
+      "tooling_type": "milling",
+      "location": "Line F",
+      "last_maintenance": "2026-04-17T13:05:41.948028+00:00",
+      "active_job_id": null,
+      "current_anomaly_score": 0.0537,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.0432989428877955,
+      "motor_torque_current": 105.47349077620926,
+      "spindle_temp": 57.32575408665339,
+      "cutting_force_variance": 0.05317961714282878,
+      "coolant_flow_rate": 19.85755460466753,
+      "axis_position_error": 0.0035271767954270315,
+      "spindle_speed_deviation": 1.1893462197193,
+      "power_consumption_delta": 0.8251605197194987,
+      "active_job": null
+    },
+    {
+      "machine_id": "M2",
+      "name": "CNC Lathe B1",
+      "type": "CNC Lathe",
+      "status": "running",
+      "health_score": 0.898595,
+      "tooling_type": "turning",
+      "location": "Line A",
+      "last_maintenance": "2026-04-13T13:05:41.948028+00:00",
+      "active_job_id": "JOB-438",
+      "current_anomaly_score": 0.1193,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.007819087525745,
+      "motor_torque_current": 108.6992807846038,
+      "spindle_temp": 57.088459463959,
+      "cutting_force_variance": 0.05791648972341695,
+      "coolant_flow_rate": 20.209937327157682,
+      "axis_position_error": 0.0031845030368183014,
+      "spindle_speed_deviation": 1.2500160505503886,
+      "power_consumption_delta": 1.244706531650942,
+      "active_job": "JOB-438"
+    },
+    {
+      "machine_id": "M3",
+      "name": "Grinding Center C1",
+      "type": "Grinding",
+      "status": "running",
+      "health_score": 0.9762,
+      "tooling_type": "grinding",
+      "location": "Line B",
+      "last_maintenance": "2026-04-15T13:05:41.948028+00:00",
+      "active_job_id": "JOB-439",
+      "current_anomaly_score": 0.028,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 2.9425855745486187,
+      "motor_torque_current": 108.82498636590937,
+      "spindle_temp": 56.3957313858685,
+      "cutting_force_variance": 0.053472636061796364,
+      "coolant_flow_rate": 20.032576676935992,
+      "axis_position_error": 0.003343142465962601,
+      "spindle_speed_deviation": 1.1874179831043223,
+      "power_consumption_delta": 0.1809035208187304,
+      "active_job": "JOB-439"
+    },
+    {
+      "machine_id": "M4",
+      "name": "CNC Mill A2",
+      "type": "CNC Mill",
+      "status": "running",
+      "health_score": 0.9269000000000001,
+      "tooling_type": "milling",
+      "location": "Line B",
+      "last_maintenance": "2026-04-18T13:05:41.948028+00:00",
+      "active_job_id": "JOB-440",
+      "current_anomaly_score": 0.086,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.037896980937317,
+      "motor_torque_current": 109.99000295968281,
+      "spindle_temp": 56.808592492367374,
+      "cutting_force_variance": 0.053014155463523734,
+      "coolant_flow_rate": 20.06404219431955,
+      "axis_position_error": 0.0032613775149199923,
+      "spindle_speed_deviation": 1.07823483159335,
+      "power_consumption_delta": 1.1174771238322219,
+      "active_job": "JOB-440"
+    },
+    {
+      "machine_id": "M5",
+      "name": "CNC Lathe B2",
+      "type": "CNC Lathe",
+      "status": "running",
+      "health_score": 0.91092,
+      "tooling_type": "turning",
+      "location": "Line C",
+      "last_maintenance": "2026-04-14T13:05:41.948028+00:00",
+      "active_job_id": "JOB-443",
+      "current_anomaly_score": 0.1048,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 2.9344136287358427,
+      "motor_torque_current": 110.32192657046029,
+      "spindle_temp": 56.888734062773146,
+      "cutting_force_variance": 0.05272162971110356,
+      "coolant_flow_rate": 19.648868604025743,
+      "axis_position_error": 0.0034614186953390107,
+      "spindle_speed_deviation": 1.069930773551551,
+      "power_consumption_delta": -0.9709832315477585,
+      "active_job": "JOB-443"
+    },
+    {
+      "machine_id": "M6",
+      "name": "Grinding Center C2",
+      "type": "Grinding",
+      "status": "running",
+      "health_score": 0.92435,
+      "tooling_type": "grinding",
+      "location": "Line C",
+      "last_maintenance": "2026-04-16T13:05:41.948028+00:00",
+      "active_job_id": "JOB-442",
+      "current_anomaly_score": 0.089,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 2.779377014125119,
+      "motor_torque_current": 107.4916277186134,
+      "spindle_temp": 58.1451209488243,
+      "cutting_force_variance": 0.051979846098516136,
+      "coolant_flow_rate": 20.207933828544405,
+      "axis_position_error": 0.0036549050668995063,
+      "spindle_speed_deviation": 1.219822219359082,
+      "power_consumption_delta": -0.28327287307699267,
+      "active_job": "JOB-442"
+    },
+    {
+      "machine_id": "M7",
+      "name": "CNC Mill A3",
+      "type": "CNC Mill",
+      "status": "running",
+      "health_score": 0.15280499999999997,
+      "tooling_type": "milling",
+      "location": "Line D",
+      "last_maintenance": "2026-04-19T13:05:41.948028+00:00",
+      "active_job_id": "JOB-441",
+      "current_anomaly_score": 0.9967,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 7.943908536777128,
+      "motor_torque_current": 157.75074740764762,
+      "spindle_temp": 94.52062044248784,
+      "cutting_force_variance": 0.25,
+      "coolant_flow_rate": 8.032373341933996,
+      "axis_position_error": 0.03997475300276909,
+      "spindle_speed_deviation": 14.94515170337946,
+      "power_consumption_delta": 40.0,
+      "active_job": "JOB-441"
+    },
+    {
+      "machine_id": "M8",
+      "name": "CNC Lathe B3",
+      "type": "CNC Lathe",
+      "status": "running",
+      "health_score": 0.857965,
+      "tooling_type": "turning",
+      "location": "Line D",
+      "last_maintenance": "2026-04-20T13:05:41.948028+00:00",
+      "active_job_id": "JOB-444",
+      "current_anomaly_score": 0.1671,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.034199421095084,
+      "motor_torque_current": 110.34039355212988,
+      "spindle_temp": 57.72582797019171,
+      "cutting_force_variance": 0.057468285822175474,
+      "coolant_flow_rate": 20.096307145342106,
+      "axis_position_error": 0.003562282794467697,
+      "spindle_speed_deviation": 1.307689834465099,
+      "power_consumption_delta": -0.4796541782005239,
+      "active_job": "JOB-444"
+    },
+    {
+      "machine_id": "M9",
+      "name": "CNC Mill A4",
+      "type": "CNC Mill",
+      "status": "running",
+      "health_score": 0.793365,
+      "tooling_type": "milling",
+      "location": "Line E",
+      "last_maintenance": "2026-04-21T13:05:41.948028+00:00",
+      "active_job_id": null,
+      "current_anomaly_score": 0.2431,
+      "last_sensor_timestamp": "2026-04-25T13:32:31.726248+00:00",
+      "spindle_vibration_rms": 3.047553524217856,
+      "motor_torque_current": 109.51717828325552,
+      "spindle_temp": 58.99055964365457,
+      "cutting_force_variance": 0.05991541381662003,
+      "coolant_flow_rate": 19.58097613249359,
+      "axis_position_error": 0.0034990986018172236,
+      "spindle_speed_deviation": 1.3838986633155532,
+      "power_consumption_delta": 0.871081561076792,
+      "active_job": null
+    }
+  ]
+}
