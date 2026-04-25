@@ -24,6 +24,9 @@ public class TwilioService {
     @Value("${twilio.from.number:}")
     private String fromNumber;
 
+    @Value("${twilio.supervisor.number:}")
+    private String supervisorNumber;
+
     @Value("${app.public.url:}")
     private String publicUrl;
 
@@ -63,6 +66,39 @@ public class TwilioService {
                     <Say>No input received. Escalating to plant manager.</Say>
                 </Response>
                 """.formatted(escapeXml(message), escapeXml(actionUrl));
+    }
+
+    public boolean connectSupervisorToConference(Long escalationId) {
+        if (!hasTwilioCredentials() || supervisorNumber == null || supervisorNumber.isBlank()) {
+            log.warn("Supervisor number missing; cannot connect escalation {} to conference", escalationId);
+            return false;
+        }
+        String conferenceUrl = buildPublicUrl("/api/twiml/conference/" + escalationId);
+        Call.creator(
+                new PhoneNumber(supervisorNumber),
+                new PhoneNumber(fromNumber),
+                conferenceUrl
+        ).create();
+        return true;
+    }
+
+    public String generateConferenceTwiML(Long escalationId) {
+        return """
+                <Response>
+                    <Say voice="Polly.Raveena">Connecting you to the plant floor manager.</Say>
+                    <Dial>
+                        <Conference>escalation-%s</Conference>
+                    </Dial>
+                </Response>
+                """.formatted(escapeXml(String.valueOf(escalationId)));
+    }
+
+    public String generateAckTwiML() {
+        return """
+                <Response>
+                    <Say>Thank you. Action is being taken.</Say>
+                </Response>
+                """;
     }
 
     private boolean hasTwilioCredentials() {

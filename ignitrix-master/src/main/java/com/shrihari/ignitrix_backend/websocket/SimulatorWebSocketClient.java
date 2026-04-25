@@ -4,7 +4,7 @@ import com.shrihari.ignitrix_backend.service.WebSocketRelayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.env.Environment;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
@@ -15,18 +15,26 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "python.sensor.stream.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class SimulatorWebSocketClient {
 
     private final WebSocketRelayService webSocketRelayService;
 
-    @Value("${python.sensor.stream.ws:ws://localhost:8000/ws/sensor-stream}")
+
+    @Value("${python.simulator.ws:ws://localhost:8765}")
     private String simulatorWsUrl;
+
+    @Value("${python.sensor.stream.enabled:false}")
+    private boolean sensorStreamEnabled;
+
 
     @EventListener(ApplicationReadyEvent.class)
     public void connect() {
-        Thread.ofVirtual().start(this::connectLoop);
+        if (sensorStreamEnabled) {
+            Thread.ofVirtual().start(this::connectLoop);
+        } else {
+            log.info("Simulator WebSocket client is disabled (python.sensor.stream.enabled=false)");
+        }
     }
 
     private void connectLoop() {
@@ -47,7 +55,7 @@ public class SimulatorWebSocketClient {
             } catch (Exception ex) {
                 log.warn("Simulator websocket disconnected, retrying...", ex);
                 try {
-                    Thread.sleep(2000);
+                    Thread.sleep(30000); // 30 seconds for testing, reduce API spam
                 } catch (InterruptedException interruptedException) {
                     Thread.currentThread().interrupt();
                     return;
@@ -58,14 +66,8 @@ public class SimulatorWebSocketClient {
 
     private String normalizeSimulatorUrl() {
         if (simulatorWsUrl == null || simulatorWsUrl.isBlank()) {
-            return "ws://localhost:8000/ws/sensor-stream";
+            return "ws://localhost:8765";
         }
-        if (simulatorWsUrl.endsWith("/ws/sensor-stream")) {
-            return simulatorWsUrl;
-        }
-        if (simulatorWsUrl.endsWith("/")) {
-            return simulatorWsUrl + "ws/sensor-stream";
-        }
-        return simulatorWsUrl + "/ws/sensor-stream";
+        return simulatorWsUrl.trim();
     }
 }

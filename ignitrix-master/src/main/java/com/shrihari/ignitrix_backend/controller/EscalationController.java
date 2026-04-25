@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shrihari.ignitrix_backend.dto.EscalateRequestDto;
 import com.shrihari.ignitrix_backend.dto.EscalateResponseDto;
 import com.shrihari.ignitrix_backend.dto.EscalationStatusResponseDto;
-import com.shrihari.ignitrix_backend.dto.SupervisorWebhookResponseDto;
 import com.shrihari.ignitrix_backend.model.Escalation;
 import com.shrihari.ignitrix_backend.service.DatabaseService;
 import com.shrihari.ignitrix_backend.service.TwilioService;
@@ -78,7 +77,11 @@ public class EscalationController {
                     "response", digits,
                     "actions_executing", escalation.getStatus()
             )));
-            return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say>Thank you. Action is being taken.</Say></Response>";
+            if ("3".equals(digits.trim())) {
+                twilioService.connectSupervisorToConference(escalationId);
+                return twilioService.generateConferenceTwiML(escalationId);
+            }
+            return twilioService.generateAckTwiML();
         }
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say>No escalation context received.</Say></Response>";
     }
@@ -104,6 +107,17 @@ public class EscalationController {
         try {
             Escalation escalation = databaseService.getEscalation(escalationId);
             return twilioService.generateTwiML(escalationId, escalation.getMessage());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
+        }
+    }
+
+    @GetMapping(value = "/twiml/conference/{escalationId}", produces = MediaType.APPLICATION_XML_VALUE)
+    @Operation(summary = "Get conference TwiML", description = "Returns the TwiML used to join an escalation conference call.")
+    public String conferenceTwiml(@PathVariable("escalationId") Long escalationId) {
+        try {
+            databaseService.getEscalation(escalationId);
+            return twilioService.generateConferenceTwiML(escalationId);
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
         }

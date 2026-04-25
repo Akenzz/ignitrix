@@ -32,28 +32,28 @@ Spring Boot backend for the Ignitrix smart manufacturing demo. This service acts
 - Python services running on:
   - `http://localhost:8000` for the ML API
   - `http://localhost:8001` for MCP tools
-  - `ws://localhost:8765` for the simulator websocket
+  - `ws://localhost:8765/ws` for the simulator websocket
 - Optional: ngrok for Twilio webhooks during local demos
 
 ## Configuration
 
 The backend reads settings from `src/main/resources/application.properties`.
 
-Important properties:
-
-```properties
-server.port=8080
-
 spring.datasource.url=jdbc:postgresql://...
 spring.datasource.username=...
 spring.datasource.password=...
 spring.jpa.hibernate.ddl-auto=none
 spring.sql.init.mode=always
+twilio.account.sid=${TWILIO_ACCOUNT_SID}
+twilio.auth.token=${TWILIO_AUTH_TOKEN}
+twilio.from.number=${TWILIO_FROM_NUMBER}
+twilio.supervisor.number=${SUPERVISOR_PHONE_NUMBER}
 
 python.ml.url=http://localhost:8000
 python.mcp.url=http://localhost:8001
-python.simulator.ws=ws://localhost:8765
+python.simulator.ws=ws://localhost:8765/ws
 python.sensor.stream.ws=ws://localhost:8000/ws/sensor-stream
+python.sensor.stream.enabled=false
 
 twilio.account.sid=${TWILIO_ACCOUNT_SID}
 twilio.auth.token=${TWILIO_AUTH_TOKEN}
@@ -62,6 +62,11 @@ twilio.supervisor.number=${SUPERVISOR_PHONE_NUMBER}
 
 app.public.url=${APP_PUBLIC_URL:}
 ```
+
+**Note:**
+- The backend will only connect to the simulator websocket if `python.sensor.stream.enabled=true`.
+- For testing, keep `python.sensor.stream.enabled=false` to avoid unnecessary API usage or credit consumption.
+- If enabled, the reconnect delay is 30 seconds to prevent spamming.
 
 ## Running the backend
 

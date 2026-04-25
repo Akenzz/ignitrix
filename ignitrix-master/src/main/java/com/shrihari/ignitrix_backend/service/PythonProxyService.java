@@ -31,9 +31,18 @@ public class PythonProxyService {
     @Value("${python.ml.url:http://localhost:8000}")
     private String pythonMlUrl;
 
+    @Value("${python.mcp.url:http://localhost:8001}")
+    private String pythonMcpUrl;
+
     private RestClient restClient() {
         return RestClient.builder()
             .baseUrl(pythonMlUrl)
+            .build();
+    }
+
+    private RestClient mcpClient() {
+        return RestClient.builder()
+            .baseUrl(pythonMcpUrl)
             .build();
     }
 
@@ -151,8 +160,8 @@ public class PythonProxyService {
             payload.put("supplier_id", request.getSupplierId());
             payload.put("priority", request.getPriority());
 
-            String responseBody = restClient().post()
-                    .uri("http://localhost:8001/tools/trigger_reorder")
+                String responseBody = mcpClient().post()
+                    .uri("/tools/trigger_reorder")
                     .body(payload)
                     .retrieve()
                     .body(String.class);
@@ -161,12 +170,31 @@ public class PythonProxyService {
                     ? Map.of()
                     : objectMapper.readValue(responseBody, new TypeReference<>() {});
 
-            return InventoryReorderResponseDto.builder()
-                .poNumber(asString(response.get("po_number")))
-                .expectedDelivery(asString(response.get("expected_delivery")))
+                String poNumber = asString(response.get("po_number"));
+                String expectedDelivery = asString(response.get("expected_delivery"));
+                Boolean requiresApproval = asBoolean(response.get("requires_approval"));
+                String priority = asString(response.getOrDefault("priority", request.getPriority()));
+
+                if (poNumber == null || poNumber.isBlank()) {
+                    poNumber = "PO-FALLBACK";
+                }
+
+                databaseService.savePurchaseOrder(
+                    poNumber == null ? "PO-FALLBACK" : poNumber,
+                    request.getSkuId(),
+                    request.getSupplierId(),
+                    request.getQty(),
+                    priority,
+                    requiresApproval,
+                    expectedDelivery
+                );
+
+                return InventoryReorderResponseDto.builder()
+                .poNumber(poNumber)
+                .expectedDelivery(expectedDelivery)
                 .estimatedCost(asDouble(response.get("estimated_cost")))
-                .requiresApproval(asBoolean(response.get("requires_approval")))
-                .priority(asString(response.getOrDefault("priority", request.getPriority())))
+                .requiresApproval(requiresApproval)
+                .priority(priority)
                 .build();
         } catch (Exception ex) {
             InventoryItemDto item = getInventory().stream()
@@ -176,6 +204,15 @@ public class PythonProxyService {
             double estimatedCost = item == null || item.getUnitCost() == null || request.getQty() == null
                     ? 0.0
                     : item.getUnitCost() * request.getQty();
+                databaseService.savePurchaseOrder(
+                    "PO-FALLBACK",
+                    request.getSkuId(),
+                    request.getSupplierId(),
+                    request.getQty(),
+                    request.getPriority(),
+                    "emergency".equalsIgnoreCase(request.getPriority()),
+                    "unknown"
+                );
             return InventoryReorderResponseDto.builder()
                     .poNumber("PO-FALLBACK")
                     .expectedDelivery("unknown")

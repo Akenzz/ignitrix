@@ -132,6 +132,29 @@ public class DatabaseService {
         return escalationRepository.save(escalation);
     }
 
+        public PurchaseOrder savePurchaseOrder(
+            String poNumber,
+            String skuId,
+            String supplierId,
+            Integer qty,
+            String priority,
+            Boolean requiresApproval,
+            String expectedDelivery
+        ) {
+        PurchaseOrder order = PurchaseOrder.builder()
+            .poNumber(poNumber)
+            .skuId(skuId)
+            .supplierId(supplierId)
+            .qty(qty == null ? 0 : qty)
+            .priority(priority == null ? "normal" : priority)
+            .status("created")
+            .requiresApproval(Boolean.TRUE.equals(requiresApproval) ? 1 : 0)
+            .expectedDelivery(expectedDelivery == null ? "unknown" : expectedDelivery)
+            .createdAt(Instant.now().toString())
+            .build();
+        return purchaseOrderRepository.save(order);
+        }
+
     @Transactional(readOnly = true)
     public List<IncidentTraceDto> getOpenIncidents() {
         return getIncidents("open", null, 50);
@@ -307,6 +330,9 @@ public class DatabaseService {
         }
         if (Objects.equals(normalized, "2") || normalized.contains("reject")) {
             return "rejected";
+        }
+        if (Objects.equals(normalized, "3") || normalized.contains("conference")) {
+            return "conference";
         }
         return "pending";
     }

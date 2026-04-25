@@ -34,7 +34,7 @@ public class WebSocketRelayService {
             double anomalyScore = asDouble(mlScores.get("equipment_anomaly_score"));
             Instant now = Instant.now();
 
-            if (machineId != null && shouldPersist(machineId, anomalyScore, now)) {
+            if (machineId != null && anomalyScore > 0.65 && shouldPersist(machineId, anomalyScore, now)) {
                 double healthScore = Math.max(0.05, 1.0 - anomalyScore * 0.85);
                 databaseService.updateMachineScore(machineId, healthScore, readings);
                 lastPersistedAt.put(machineId, now);
