@@ -15,6 +15,7 @@ interface CascadeFacts {
   skuId: string;
   financialImpactInr: number;
   incidentId: string;
+  symptom: string;
 }
 
 const DEFAULT_CASCADE: CascadeFacts = {
@@ -23,6 +24,7 @@ const DEFAULT_CASCADE: CascadeFacts = {
   skuId: "SKU-BEARING-7204",
   financialImpactInr: 540000,
   incidentId: "INC-1041",
+  symptom: "spindle vibration RMS 7.6 mm/s² + scrap probability 0.72",
 };
 
 function nowIso(): string {
@@ -83,7 +85,7 @@ export async function runAgentPipeline(facts: Partial<CascadeFacts> = {}): Promi
   );
 
   // Stage 3 — call the LLM (Groq) via the server-side API route.
-  const cascadeContext = `Machine ${cascade.machineId} spindle vibration breach, ${cascade.jobId} scrap probability 0.72, ${cascade.skuId} stockout in 3 days (lead time 9 days). Estimated financial impact ₹${cascade.financialImpactInr.toLocaleString("en-IN")}. Supervisor voice call has been placed.`;
+  const cascadeContext = `Machine ${cascade.machineId} ${cascade.symptom} on ${cascade.jobId}; ${cascade.skuId} stockout projected in 3 days (lead time 9 days). Estimated financial impact ₹${cascade.financialImpactInr.toLocaleString("en-IN")}. Supervisor voice call has been placed.`;
 
   let reasoning = "";
   let model = "llama-3.3-70b-versatile";

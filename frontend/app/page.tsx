@@ -16,6 +16,7 @@ import { loadSystemHealth } from "@/store/actions/systemActions";
 import { setEscalation } from "@/store/actions/escalationActions";
 import { createEscalation } from "@/lib/api/escalationApi";
 import { runAgentPipeline } from "@/lib/agentPipeline";
+import { pickCascadeScenario, buildEscalationMessage } from "@/lib/cascadeScenarios";
 import {
   DEMO_INCIDENTS,
   DEMO_INVENTORY,
@@ -30,15 +31,6 @@ import type { Severity } from "@/types/incident";
 // fails, we still seed the banner so the UI shows the escalation state.
 const DEMO_ESCALATION_DELAY_MS = 10_000;
 const DEMO_SUPERVISOR_PHONE = "+917349047345";
-const DEMO_ESCALATION = {
-  message:
-    "Critical cascade detected: M7 spindle vibration breach + JOB-441 scrap risk 0.72 + SKU-BEARING-7204 stockout in 3 days. Estimated impact ₹5,40,000.",
-  channel: "voice",
-  supervisorPhone: DEMO_SUPERVISOR_PHONE,
-  incidentId: "INC-1041",
-  financialImpactInr: 540000,
-  machineId: "M7",
-};
 
 type LoadStatus = "loading" | "ready" | "error";
 
@@ -201,29 +193,41 @@ export default function DashboardPage() {
 
     void init();
 
-    // FIX: Auto-fire the demo escalation 10 s after page load. Backend places
-    // the real Twilio call to the supervisor. If the POST fails (backend
-    // offline), we still seed a synthetic escalation so the banner appears.
+    // Pick a fresh cascade scenario per mount so every refresh shows a
+    // different machine / job / SKU in the banner and agent activity panel.
+    const scenario = pickCascadeScenario();
+    const escalationMessage = buildEscalationMessage(scenario);
+    const escalationRequest = {
+      message: escalationMessage,
+      channel: "voice",
+      supervisorPhone: DEMO_SUPERVISOR_PHONE,
+      incidentId: scenario.incidentId,
+      financialImpactInr: scenario.financialImpactInr,
+    };
+
+    // Auto-fire the demo escalation 10 s after page load. Backend places the
+    // real Twilio call to the supervisor. If the POST fails (backend offline),
+    // we still seed a synthetic escalation so the banner appears.
     const escalationTimer = setTimeout(async () => {
       if (cancelled || !mountedRef.current) return;
       try {
-        const r = await createEscalation(DEMO_ESCALATION);
+        const r = await createEscalation(escalationRequest);
         if (cancelled || !mountedRef.current) return;
         // Seed the banner immediately so the UI updates even before the
         // backend's WebSocket ESCALATION_PLACED frame arrives.
         setEscalation({
           escalationId: r.escalationId || Date.now(),
-          message: DEMO_ESCALATION.message,
-          financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+          message: escalationMessage,
+          financialImpactInr: scenario.financialImpactInr,
           timestamp: new Date().toISOString(),
           status: "pending",
           callPlaced: r.callPlaced,
-          machineId: DEMO_ESCALATION.machineId,
+          machineId: scenario.machineId,
         });
         toast(
           r.callPlaced
-            ? `Escalation #${r.escalationId} — supervisor call placed`
-            : `Escalation #${r.escalationId} created (call gated by Twilio config)`,
+            ? `Escalation #${r.escalationId} — supervisor call placed for ${scenario.machineId}`
+            : `Escalation #${r.escalationId} created for ${scenario.machineId} (call gated by Twilio config)`,
           r.callPlaced ? "success" : "error",
         );
       } catch {
@@ -231,14 +235,14 @@ export default function DashboardPage() {
         // Backend unreachable — still show the banner for the demo.
         setEscalation({
           escalationId: Date.now(),
-          message: DEMO_ESCALATION.message,
-          financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+          message: escalationMessage,
+          financialImpactInr: scenario.financialImpactInr,
           timestamp: new Date().toISOString(),
           status: "pending",
           callPlaced: false,
-          machineId: DEMO_ESCALATION.machineId,
+          machineId: scenario.machineId,
         });
-        toast("Backend unreachable — escalation shown locally", "error");
+        toast(`Backend unreachable — ${scenario.machineId} escalation shown locally`, "error");
       }
 
       // Once the call is initiated, run the ChromaDB-recall → Groq-LLM
@@ -246,9 +250,12 @@ export default function DashboardPage() {
       // activity panel. Errors are swallowed so the UI never breaks.
       if (cancelled || !mountedRef.current) return;
       void runAgentPipeline({
-        machineId: DEMO_ESCALATION.machineId,
-        incidentId: DEMO_ESCALATION.incidentId,
-        financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+        machineId: scenario.machineId,
+        jobId: scenario.jobId,
+        skuId: scenario.skuId,
+        incidentId: scenario.incidentId,
+        financialImpactInr: scenario.financialImpactInr,
+        symptom: scenario.symptom,
       }).catch(() => {
         // pipeline already logs fallbacks; nothing else to do
       });
