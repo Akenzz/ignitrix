@@ -1,4 +1,10 @@
 import { useStore } from "@/store/useStore";
+import type { AgentType } from "@/types/agent";
+import type {
+  AgentActionMessage,
+  SensorUpdateMessage,
+  SupervisorResponseMessage,
+} from "@/types/events";
 import type { SensorReading, SensorReadings, AlertLevel } from "@/types/machine";
 import type { AgentLog } from "@/types/agent";
 import type { Escalation } from "@/types/escalation";
@@ -17,8 +23,41 @@ function pick(o: Record<string, unknown>, ...keys: string[]): number {
   for (const k of keys) {
     const v = o[k];
     if (typeof v === "number") return v;
+    const parsed = Number(v);
+    if (Number.isFinite(parsed)) return parsed;
   }
   return 0;
+}
+
+function clampUnit(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object";
+}
+
+function toAgentType(value: unknown): AgentType {
+  const raw = String(value ?? "").toLowerCase();
+  if (
+    raw === "maintenance" ||
+    raw === "production" ||
+    raw === "supply_chain" ||
+    raw === "orchestrator" ||
+    raw === "supervisor"
+  ) {
+    return raw;
+  }
+  return "orchestrator";
+}
+
+function toAlertLevel(score: number, explicit?: unknown): AlertLevel {
+  if (explicit === "critical" || explicit === "warning" || explicit === "normal") {
+    return explicit;
+  }
+  if (score >= 0.85) return "critical";
+  if (score >= 0.65) return "warning";
+  return "normal";
 }
 
 function normalizeReadings(r: Record<string, unknown>): SensorReadings {
@@ -34,40 +73,92 @@ function normalizeReadings(r: Record<string, unknown>): SensorReadings {
   };
 }
 
-function dispatch(msg: { type: string; [k: string]: unknown }): void {
-  const store = useStore.getState();
-  switch (msg.type) {
-    case "SENSOR_UPDATE": {
-      const machineId = String(msg.machine_id ?? "");
-      if (!machineId) return;
-      const reading: SensorReading = {
-        machineId,
-        healthScore: typeof msg.health_score === "number" ? msg.health_score : 0,
-        alertLevel: (msg.alert_level as AlertLevel) ?? "normal",
-        readings: normalizeReadings((msg.readings as Record<string, unknown>) ?? {}),
-        receivedAt: Date.now(),
-      };
-      store.updateSensorReading(machineId, reading);
-      break;
-    }
-    case "AGENT_ACTION": {
-      let actions: string[] = [];
-      const raw = msg.actions_taken;
-      try {
-        if (typeof raw === "string") {
-          const parsed = JSON.parse(raw);
-          actions = Array.isArray(parsed) ? parsed.map(String) : [];
-        } else if (Array.isArray(raw)) {
-          actions = raw.map((a) => (typeof a === "string" ? a : JSON.stringify(a)));
+function parseActions(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((entry) => String(entry));
+  }
+  if (typeof raw !== "string") {
+    return [];
+  }
+  try {
+    // FIX: Parse JSON-encoded agent actions before they reach UI/store.
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map((entry) => String(entry)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseSupervisorStatus(msg: SupervisorResponseMessage): "pending" | "approved" | "rejected" {
+  const response = String(msg.response ?? "").toLowerCase();
+  const actions = String(msg.actions_executing ?? "").toLowerCase();
+  // FIX: Handle Twilio digit responses and backend status aliases consistently.
+  if (response === "1" || response === "approved" || actions.includes("approved") || actions.includes("conference")) {
+    return "approved";
+  }
+  if (response === "2" || response === "rejected" || actions.includes("rejected")) {
+    return "rejected";
+  }
+  return "pending";
+}
+
+function toSensorFrame(msg: Record<string, unknown>): SensorUpdateMessage | null {
+  const typed = msg.type === "SENSOR_UPDATE";
+  const rawSensorFrame = !msg.type && typeof msg.machine_id === "string" && isRecord(msg.readings);
+  if (!typed && !rawSensorFrame) {
+    return null;
+  }
+
+  const mlScores = isRecord(msg.ml_scores) ? msg.ml_scores : {};
+  const anomalyScore = pick(mlScores, "equipment_anomaly_score");
+  const providedHealth = pick(msg, "health_score");
+  const healthScore = providedHealth > 0 ? providedHealth : clampUnit(1 - anomalyScore * 0.85);
+
+  // FIX: Promote raw simulator payloads into canonical SENSOR_UPDATE messages.
+  return {
+    type: "SENSOR_UPDATE",
+    machine_id: String(msg.machine_id ?? ""),
+    health_score: healthScore,
+    alert_level: toAlertLevel(anomalyScore, msg.alert_level),
+    readings: isRecord(msg.readings) ? (msg.readings as Record<string, number>) : {},
+    ml_scores: isRecord(msg.ml_scores)
+      ? {
+          equipment_anomaly_score: pick(mlScores, "equipment_anomaly_score"),
+          equipment_failure_predicted: Boolean(mlScores.equipment_failure_predicted),
+          production_scrap_probability: pick(mlScores, "production_scrap_probability"),
         }
-      } catch {
-        actions = [];
-      }
+      : undefined,
+  };
+}
+
+function dispatch(msg: Record<string, unknown>): void {
+  const store = useStore.getState();
+
+  const sensorFrame = toSensorFrame(msg);
+  if (sensorFrame) {
+    const machineId = String(sensorFrame.machine_id ?? "");
+    if (!machineId) return;
+    const reading: SensorReading = {
+      machineId,
+      healthScore: clampUnit(typeof sensorFrame.health_score === "number" ? sensorFrame.health_score : 0),
+      alertLevel: sensorFrame.alert_level ?? "normal",
+      readings: normalizeReadings((sensorFrame.readings as Record<string, unknown>) ?? {}),
+      receivedAt: Date.now(),
+    };
+    store.updateSensorReading(machineId, reading);
+    return;
+  }
+
+  switch (msg.type) {
+    case "AGENT_ACTION": {
+      const actionMsg = msg as AgentActionMessage;
+      const actions = parseActions(actionMsg.actions_taken ?? actionMsg.actions);
       const log: AgentLog = {
-        agentType: String(msg.agent_type ?? "unknown"),
+        agentType: toAgentType(msg.agent_type),
         reasoningTrace: String(msg.reasoning_trace ?? ""),
         actionsTaken: actions,
         incidentId: String(msg.incident_id ?? ""),
+        // FIX: Attach client-side timestamps on receipt for reliable relative-time rendering.
         timestamp: new Date().toISOString(),
       };
       store.appendAgentLog(log);
@@ -77,8 +168,8 @@ function dispatch(msg: { type: string; [k: string]: unknown }): void {
       const esc: Escalation = {
         escalationId: Number(msg.escalation_id ?? 0),
         message: String(msg.message ?? ""),
-        financialImpactInr:
-          typeof msg.financial_impact_inr === "number" ? msg.financial_impact_inr : 0,
+        // FIX: Accept both escalation financial keys emitted by backend services.
+        financialImpactInr: pick(msg, "financial_impact_inr", "financial_impact"),
         timestamp: String(msg.timestamp ?? new Date().toISOString()),
         status: "pending",
         callPlaced: true,
@@ -89,9 +180,7 @@ function dispatch(msg: { type: string; [k: string]: unknown }): void {
     }
     case "SUPERVISOR_RESPONSE": {
       const id = Number(msg.escalation_id ?? 0);
-      const response = msg.response === "approved" || msg.response === "rejected"
-        ? msg.response
-        : "pending";
+      const response = parseSupervisorStatus(msg as SupervisorResponseMessage);
       if (response !== "pending") {
         store.updateEscalationStatus(id, response);
       }
@@ -126,31 +215,41 @@ export function connect(): void {
     return;
   }
   intentionallyClosed = false;
+  // FIX: Capture local socket reference to ignore stale handlers after reconnect races.
+  let ws: WebSocket;
   try {
-    socket = new WebSocket(WS_URL);
+    ws = new WebSocket(WS_URL);
+    socket = ws;
   } catch {
     useStore.getState().setWsConnected(false);
     scheduleReconnect();
     return;
   }
-  socket.onopen = () => {
+  ws.onopen = () => {
+    if (socket !== ws) return;
     useStore.getState().setWsConnected(true);
   };
-  socket.onmessage = (ev) => {
+  ws.onmessage = (ev) => {
+    if (socket !== ws) return;
     try {
       const data = JSON.parse(ev.data);
-      if (data && typeof data.type === "string") dispatch(data);
+      if (isRecord(data)) {
+        dispatch(data);
+      }
     } catch {
       // ignore malformed frames
     }
   };
-  socket.onclose = () => {
+  ws.onclose = () => {
+    if (socket === ws) {
+      socket = null;
+    }
     useStore.getState().setWsConnected(false);
     scheduleReconnect();
   };
-  socket.onerror = () => {
+  ws.onerror = () => {
     try {
-      socket?.close();
+      ws.close();
     } catch {
       // close errors are non-fatal
     }
@@ -165,6 +264,11 @@ export function disconnect(): void {
   }
   if (socket) {
     try {
+      // FIX: Clear handlers before close to avoid reconnect side-effects during intentional shutdown.
+      socket.onopen = null;
+      socket.onmessage = null;
+      socket.onclose = null;
+      socket.onerror = null;
       socket.close();
     } catch {
       // ignore

@@ -9,7 +9,10 @@ export function AgentLogPanel() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    // FIX: Keep the viewport pinned to the newest log entry at the bottom.
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
   }, [logs.length]);
 
   return (

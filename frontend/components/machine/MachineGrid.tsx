@@ -123,7 +123,7 @@ export function MachineGrid({ loading, error }: Props) {
                   Health
                 </p>
                 <p className="font-mono text-base text-[#e8edf2]">
-                  {(selected.healthScore * 100).toFixed(1)}%
+                  {((selected.healthScore ?? 0) * 100).toFixed(1)}%
                 </p>
               </div>
               <div className="rounded-md border border-[#1e2530] bg-[#0d0f12] p-2">
@@ -131,7 +131,7 @@ export function MachineGrid({ loading, error }: Props) {
                   Anomaly
                 </p>
                 <p className="font-mono text-base text-[#e8edf2]">
-                  {(selected.currentAnomalyScore * 100).toFixed(1)}%
+                  {((selected.currentAnomalyScore ?? 0) * 100).toFixed(1)}%
                 </p>
               </div>
             </div>
@@ -142,7 +142,8 @@ export function MachineGrid({ loading, error }: Props) {
 
             {!selReading ? (
               <div className="rounded-md border border-[#1e2530] bg-[#0d0f12] p-4 text-center text-xs text-[#5a6475]">
-                Awaiting data…
+                {/* FIX: Match the required empty-reading copy exactly. */}
+                Awaiting data...
               </div>
             ) : (
               <div className="space-y-1.5 overflow-y-auto pr-1">
@@ -153,7 +154,8 @@ export function MachineGrid({ loading, error }: Props) {
                   >
                     <span className="text-xs text-[#5a6475]">{s.label}</span>
                     <span className="font-mono text-xs text-[#e8edf2]">
-                      {selReading.readings[s.key].toFixed(3)}
+                      {/* FIX: Guard missing readings so the UI never renders undefined. */}
+                      {(selReading.readings[s.key] ?? 0).toFixed(3)}
                       <span className="ml-1 text-[10px] text-[#5a6475]">
                         {s.unit}
                       </span>

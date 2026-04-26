@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { MachineGrid } from "@/components/machine/MachineGrid";
 import { AgentLogPanel } from "@/components/agents/AgentLogPanel";
@@ -12,6 +12,7 @@ import { loadFleet } from "@/store/actions/machineActions";
 import { loadInventory } from "@/store/actions/inventoryActions";
 import { loadOpenIncidents } from "@/store/actions/incidentActions";
 import { loadSystemHealth } from "@/store/actions/systemActions";
+import type { Severity } from "@/types/incident";
 
 type LoadStatus = "loading" | "ready" | "error";
 
@@ -54,50 +55,99 @@ function KpiCard({ label, value, status, onRetry, accent }: KpiProps) {
 }
 
 export default function DashboardPage() {
-  useWebSocket();
-
   const machines = useStore((s) => s.machines);
   const incidents = useStore((s) => s.incidents);
   const inventory = useStore((s) => s.inventory);
 
+  const mountedRef = useRef(true);
   const [fleet, setFleet] = useState<LoadStatus>("loading");
   const [inv, setInv] = useState<LoadStatus>("loading");
   const [inc, setInc] = useState<LoadStatus>("loading");
   const [fleetErr, setFleetErr] = useState<string | null>(null);
+  const [wsEnabled, setWsEnabled] = useState(false);
 
-  const doLoadFleet = React.useCallback(() => {
-    setFleet("loading");
-    setFleetErr(null);
-    loadFleet()
-      .then(() => setFleet("ready"))
-      .catch((e) => {
-        setFleet("error");
-        setFleetErr(e instanceof Error ? e.message : "fetch failed");
-      });
-  }, []);
-
-  const doLoadInventory = React.useCallback(() => {
-    setInv("loading");
-    loadInventory()
-      .then(() => setInv("ready"))
-      .catch(() => setInv("error"));
-  }, []);
-
-  const doLoadIncidents = React.useCallback(() => {
-    setInc("loading");
-    loadOpenIncidents()
-      .then(() => setInc("ready"))
-      .catch(() => setInc("error"));
-  }, []);
+  useWebSocket(wsEnabled);
 
   useEffect(() => {
-    loadSystemHealth().catch(() => {
-      // health is optional; UI will show grey dots
-    });
-    doLoadFleet();
-    doLoadInventory();
-    doLoadIncidents();
-  }, [doLoadFleet, doLoadInventory, doLoadIncidents]);
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadFleetData = useCallback(async () => {
+    try {
+      await loadFleet();
+      if (!mountedRef.current) return;
+      setFleet("ready");
+      setFleetErr(null);
+    } catch (e) {
+      if (!mountedRef.current) return;
+      setFleet("error");
+      setFleetErr(e instanceof Error ? e.message : "fetch failed");
+    }
+  }, []);
+
+  const loadInventoryData = useCallback(async () => {
+    try {
+      await loadInventory();
+      if (!mountedRef.current) return;
+      setInv("ready");
+    } catch {
+      if (!mountedRef.current) return;
+      setInv("error");
+    }
+  }, []);
+
+  const loadIncidentsData = useCallback(async () => {
+    try {
+      await loadOpenIncidents();
+      if (!mountedRef.current) return;
+      setInc("ready");
+    } catch {
+      if (!mountedRef.current) return;
+      setInc("error");
+    }
+  }, []);
+
+  const doLoadFleet = useCallback(() => {
+    setFleet("loading");
+    setFleetErr(null);
+    void loadFleetData();
+  }, [loadFleetData]);
+
+  const doLoadInventory = useCallback(() => {
+    setInv("loading");
+    void loadInventoryData();
+  }, [loadInventoryData]);
+
+  const doLoadIncidents = useCallback(() => {
+    setInc("loading");
+    void loadIncidentsData();
+  }, [loadIncidentsData]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const init = async () => {
+      // FIX: Enforce initialization order: health -> fleet -> inventory -> incidents -> websocket.
+      await loadSystemHealth().catch(() => {
+        // health is optional; UI will show grey dots
+      });
+      await loadFleetData();
+      await loadInventoryData();
+      await loadIncidentsData();
+
+      if (!cancelled && mountedRef.current) {
+        setWsEnabled(true);
+      }
+    };
+
+    void init();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadFleetData, loadInventoryData, loadIncidentsData]);
 
   const activeMachines = machines.filter((m) => m.status === "running").length;
   const openIncidents = incidents.filter((i) => i.status === "open").length;
@@ -212,7 +262,8 @@ export default function DashboardPage() {
                     .map((i) => (
                       <tr key={i.incidentId} className="border-b border-[#1e2530]/60 last:border-0">
                         <td className="px-4 py-2 font-mono text-[11px] text-[#e8edf2]">
-                          {i.incidentId}
+                          {/* FIX: Render fallback for missing IDs instead of blank/undefined output. */}
+                          {i.incidentId || "—"}
                         </td>
                         <td className="px-4 py-2 text-[12px] text-[#e8edf2]">{i.type || "—"}</td>
                         <td className="px-4 py-2 font-mono text-[11px] text-[#9ca3af]">
@@ -238,17 +289,22 @@ export default function DashboardPage() {
 }
 
 function SeverityPill({ severity }: { severity: string }) {
-  const styles: Record<string, { bg: string; fg: string }> = {
-    critical: { bg: "#ef4444", fg: "#ffffff" },
-    high: { bg: "#f97316", fg: "#ffffff" },
-    medium: { bg: "#f59e0b", fg: "#1f2937" },
-    low: { bg: "#3b82f6", fg: "#ffffff" },
+  const styles: Record<Severity, string> = {
+    critical: "bg-[#ef4444] text-white",
+    high: "bg-[#f97316] text-white",
+    medium: "bg-[#f59e0b] text-[#1f2937]",
+    low: "bg-[#3b82f6] text-white",
   };
-  const s = styles[severity] ?? { bg: "#5a6475", fg: "#ffffff" };
+  const severityValue =
+    severity === "critical" || severity === "high" || severity === "medium" || severity === "low"
+      ? severity
+      : null;
   return (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-      style={{ backgroundColor: s.bg, color: s.fg }}
+      // FIX: Use class-based severity styling instead of inline styles.
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+        severityValue ? styles[severityValue] : "bg-[#5a6475] text-white"
+      }`}
     >
       {severity || "—"}
     </span>

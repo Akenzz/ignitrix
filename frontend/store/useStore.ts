@@ -51,8 +51,9 @@ export const useStore = create<StoreState>((set) => ({
       sensorReadings: { ...s.sensorReadings, [machineId]: reading },
     })),
 
+  // FIX: Append logs chronologically and keep the latest 200 entries for stable bottom auto-scroll.
   appendAgentLog: (log) =>
-    set((s) => ({ agentLogs: [log, ...s.agentLogs].slice(0, 200) })),
+    set((s) => ({ agentLogs: [...s.agentLogs, log].slice(-200) })),
   setAgentLogs: (agentLogs) => set({ agentLogs }),
 
   setIncidents: (incidents) => set({ incidents }),

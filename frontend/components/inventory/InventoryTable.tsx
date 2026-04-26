@@ -32,7 +32,8 @@ function ReorderButton({ item }: { item: InventoryItem }) {
     try {
       const r = await reorderSku({
         skuId: item.skuId,
-        qty: Math.max(1, item.leadTimeDays * 10),
+        // FIX: Match reorder quantity formula to lead-time emergency policy.
+        qty: item.leadTimeDays * 10,
         priority: "emergency",
       });
       toast(
@@ -122,7 +123,8 @@ export function InventoryTable({ variant }: Props) {
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     <div>
                       <p className="text-[#5a6475]">Qty</p>
-                      <p className="font-mono text-[#e8edf2]">{item.qtyOnHand}</p>
+                      {/* FIX: Render numeric fallbacks explicitly to avoid undefined in UI. */}
+                      <p className="font-mono text-[#e8edf2]">{item.qtyOnHand ?? 0}</p>
                     </div>
                     <div>
                       <p className="text-[#5a6475]">Days left</p>
@@ -130,7 +132,7 @@ export function InventoryTable({ variant }: Props) {
                         className="font-mono"
                         style={{ color }}
                       >
-                        {item.daysRemaining} / {item.leadTimeDays} lead
+                        {item.daysRemaining ?? 0} / {item.leadTimeDays ?? 0} lead
                       </p>
                     </div>
                   </div>
@@ -195,15 +197,15 @@ export function InventoryTable({ variant }: Props) {
                     </p>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-[#e8edf2]">
-                    {item.qtyOnHand}
+                    {item.qtyOnHand ?? 0}
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="mb-1 flex items-center justify-between text-[11px]">
                       <span className="font-mono" style={{ color }}>
-                        {item.daysRemaining}
+                        {item.daysRemaining ?? 0}
                       </span>
                       <span className="font-mono text-[10px] text-[#5a6475]">
-                        lead {item.leadTimeDays}
+                        lead {item.leadTimeDays ?? 0}
                       </span>
                     </div>
                     <div className="h-1.5 w-32 rounded-full bg-[#0d0f12]">

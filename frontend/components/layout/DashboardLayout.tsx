@@ -106,12 +106,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             {wsConnected ? (
               <span className="flex items-center gap-1.5 rounded-full border border-[#00d4ff]/40 bg-[#00d4ff]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#00d4ff]">
                 <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#00d4ff]" />
-                Live
+                {/* FIX: Match required websocket status labels exactly. */}
+                LIVE
               </span>
             ) : (
               <span className="flex items-center gap-1.5 rounded-full border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f59e0b]">
                 <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#f59e0b]" />
-                Reconnecting
+                RECONNECTING
               </span>
             )}
             <button

@@ -6,7 +6,8 @@ export type AgentType =
   | "supervisor";
 
 export interface AgentLog {
-  agentType: string;
+  // FIX: Restrict agent logs to known agent types for consistent badge rendering.
+  agentType: AgentType;
   reasoningTrace: string;
   actionsTaken: string[];
   incidentId: string;
@@ -18,4 +19,11 @@ export interface AgentRunResponse {
   input_summary: string;
   reasoning_trace: string;
   actions_taken: string;
+}
+
+export interface AgentRunResult {
+  agentType: AgentType;
+  inputSummary: string;
+  reasoningTrace: string;
+  actionsTaken: string[];
 }

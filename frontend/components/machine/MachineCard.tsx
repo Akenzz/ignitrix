@@ -2,6 +2,7 @@
 
 import React from "react";
 import type { Machine, SensorReading } from "@/types/machine";
+import { useNow } from "@/hooks/useNow"; // ✅ NEW
 
 const STATUS_PILL: Record<string, string> = {
   running: "bg-[#22c55e]/15 text-[#86efac] border-[#22c55e]/30",
@@ -26,12 +27,16 @@ const RADIUS = 40;
 const CIRC = 251.2;
 
 export function MachineCard({ machine, sensorReading, onClick }: Props) {
+  const now = useNow(); // ✅ FIXED
+
   const score = machine.healthScore ?? 0;
   const color = healthColor(score);
   const offset = CIRC - score * CIRC;
-  const anomalyColor = healthColor(1 - machine.currentAnomalyScore);
+  const anomalyColor = healthColor(1 - (machine.currentAnomalyScore ?? 0));
+
   const isLive =
-    sensorReading != null && Date.now() - sensorReading.receivedAt < 10_000;
+    sensorReading != null && now - sensorReading.receivedAt < 10_000;
+
   const alert = sensorReading?.alertLevel ?? "normal";
 
   return (
@@ -64,7 +69,9 @@ export function MachineCard({ machine, sensorReading, onClick }: Props) {
 
       <div className="mb-3">
         <span
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STATUS_PILL[machine.status] ?? STATUS_PILL.idle}`}
+          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+            STATUS_PILL[machine.status] ?? STATUS_PILL.idle
+          }`}
         >
           {machine.status || "idle"}
         </span>
@@ -91,7 +98,10 @@ export function MachineCard({ machine, sensorReading, onClick }: Props) {
             strokeDasharray={CIRC}
             strokeDashoffset={offset}
             transform="rotate(-90 50 50)"
-            style={{ transition: "stroke-dashoffset 0.6s ease, stroke 0.6s ease" }}
+            style={{
+              transition:
+                "stroke-dashoffset 0.6s ease, stroke 0.6s ease",
+            }}
           />
         </svg>
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -113,7 +123,7 @@ export function MachineCard({ machine, sensorReading, onClick }: Props) {
             backgroundColor: `${anomalyColor}11`,
           }}
         >
-          AS {(machine.currentAnomalyScore * 100).toFixed(0)}
+          AS {((machine.currentAnomalyScore ?? 0) * 100).toFixed(0)}
         </span>
 
         <span className="flex items-center gap-1">

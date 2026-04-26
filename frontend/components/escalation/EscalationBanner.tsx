@@ -14,11 +14,13 @@ function formatInr(n: number): string {
 
 export function EscalationBanner() {
   const esc = useStore((s) => s.activeEscalation);
+  const escalationId = esc?.escalationId;
+  const escalationStatus = esc?.status;
 
   useEffect(() => {
-    if (!esc || esc.status !== "pending") return;
+    if (!escalationId || escalationStatus !== "pending") return;
     let cancelled = false;
-    const id = esc.escalationId;
+    const id = escalationId;
     const tick = async () => {
       try {
         const r = await getEscalationStatus(id);
@@ -30,12 +32,14 @@ export function EscalationBanner() {
         // best-effort poll
       }
     };
+    // FIX: Poll immediately once, then continue every 10 seconds while pending.
+    void tick();
     const interval = setInterval(tick, 10_000);
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [esc?.escalationId, esc?.status]);
+  }, [escalationId, escalationStatus]);
 
   if (!esc) return null;
 
@@ -77,7 +81,8 @@ export function EscalationBanner() {
               {formatInr(esc.financialImpactInr)}
             </p>
             <p className="text-[10px] text-[#5a6475]">
-              {esc.callPlaced ? "📞 Call placed" : "Call pending"}
+              {/* FIX: Keep status copy ASCII-safe and explicit. */}
+              {esc.callPlaced ? "Call placed" : "Call pending"}
             </p>
           </div>
           <button
@@ -87,7 +92,7 @@ export function EscalationBanner() {
             className="rounded-md border border-[#1e2530] bg-[#0d0f12]/60 px-2 py-1 text-xs text-[#e8edf2] hover:bg-[#0d0f12] disabled:cursor-not-allowed disabled:opacity-30"
             aria-label="Dismiss"
           >
-            ✕
+            X
           </button>
         </div>
       </div>

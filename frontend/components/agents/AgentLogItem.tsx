@@ -26,6 +26,8 @@ export function AgentLogItem({ log }: { log: AgentLog }) {
   const trace = log.reasoningTrace || "";
   const isLong = trace.length > 120;
   const visible = expanded || !isLong ? trace : `${trace.slice(0, 120)}…`;
+  // FIX: Always render parsed action pills, showing full list when expanded.
+  const visibleActions = expanded ? log.actionsTaken : log.actionsTaken.slice(0, 3);
   const badgeCls = AGENT_BADGE[log.agentType] ?? "bg-[#5a6475]/15 text-[#9ca3af] border-[#5a6475]/30";
 
   return (
@@ -58,9 +60,9 @@ export function AgentLogItem({ log }: { log: AgentLog }) {
         </button>
       )}
 
-      {expanded && log.actionsTaken.length > 0 && (
+      {visibleActions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
-          {log.actionsTaken.map((a, i) => (
+          {visibleActions.map((a, i) => (
             <span
               key={i}
               className="rounded border border-[#1e2530] bg-[#0d0f12] px-1.5 py-0.5 font-mono text-[10px] text-[#9ca3af]"
@@ -68,6 +70,11 @@ export function AgentLogItem({ log }: { log: AgentLog }) {
               {a}
             </span>
           ))}
+          {!expanded && log.actionsTaken.length > visibleActions.length && (
+            <span className="rounded border border-[#1e2530] bg-[#0d0f12] px-1.5 py-0.5 font-mono text-[10px] text-[#5a6475]">
+              +{log.actionsTaken.length - visibleActions.length}
+            </span>
+          )}
         </div>
       )}
 
