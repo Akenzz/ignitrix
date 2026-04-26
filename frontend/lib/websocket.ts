@@ -145,6 +145,17 @@ function dispatch(msg: Record<string, unknown>): void {
       readings: normalizeReadings((sensorFrame.readings as Record<string, unknown>) ?? {}),
       receivedAt: Date.now(),
     };
+    // FIX: Diagnostic — confirm SENSOR_UPDATE distinguishes machines on the wire.
+    console.log(
+      "[WS SENSOR_UPDATE]",
+      machineId,
+      "health:",
+      reading.healthScore,
+      "alert:",
+      reading.alertLevel,
+    );
+    // FIX: Key the store update by the message's machine_id so distinct machines
+    // never overwrite one another; never call setMachines() from this handler.
     store.updateSensorReading(machineId, reading);
     return;
   }

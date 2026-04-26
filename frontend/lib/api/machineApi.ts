@@ -44,9 +44,21 @@ export async function fetchFleet(): Promise<Machine[]> {
       ? (data as { machines: unknown[] }).machines
       : [];
   // FIX: Support both direct array and wrapped { machines } responses.
-  return rows
+  const machines = rows
     .filter((row): row is Record<string, unknown> => !!row && typeof row === "object")
     .map(toMachine);
+  // FIX: Diagnostic — confirm the backend returns distinct values per machine.
+  console.log(
+    "[Fleet]",
+    machines.length,
+    "machines:",
+    machines.map((m) => ({
+      id: m.machineId,
+      health: m.healthScore,
+      anomaly: m.currentAnomalyScore,
+    })),
+  );
+  return machines;
 }
 
 export async function fetchMachine(id: string): Promise<Machine> {
