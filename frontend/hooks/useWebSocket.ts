@@ -1,15 +1,16 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { getWebSocketEmitter } from '@/lib/websocket';
-import type { WsEventHandler } from '@/lib/websocket';
-import type { WsEvent } from '@/types/events';
+import { useEffect } from "react";
+import { connect, disconnect } from "@/lib/websocket";
+import { useStore } from "@/store/useStore";
 
-export type { WsEvent, WsEventHandler };
-
-export function useWebSocket(handler: WsEventHandler) {
+export function useWebSocket(): { connected: boolean } {
+  const connected = useStore((s) => s.wsConnected);
   useEffect(() => {
-    const emitter = getWebSocketEmitter();
-    return emitter.subscribe(handler);
-  }, [handler]);
+    connect();
+    return () => {
+      disconnect();
+    };
+  }, []);
+  return { connected };
 }

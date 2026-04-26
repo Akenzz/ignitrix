@@ -1,136 +1,175 @@
-// TODO(ws): Replace with native WebSocket connection to ws://localhost:8000/ws/sensor-stream.
-// Swap: replace `new MockWebSocketEmitter(handler)` with `new NativeWebSocketEmitter(handler)`.
+import { useStore } from "@/store/useStore";
+import type { SensorReading, SensorReadings, AlertLevel } from "@/types/machine";
+import type { AgentLog } from "@/types/agent";
+import type { Escalation } from "@/types/escalation";
+import { loadFleet } from "@/store/actions/machineActions";
+import { loadInventory } from "@/store/actions/inventoryActions";
+import { loadOpenIncidents } from "@/store/actions/incidentActions";
 
-import type { WsEvent, SensorUpdateEvent } from '@/types/events';
-import type { Machine, SensorReadings } from '@/types/machine';
-import { fetchFleet } from '@/lib/api/machineApi';
+const WS_URL = "ws://localhost:8080/ws";
+const RECONNECT_DELAY_MS = 3000;
 
-export type WsEventHandler = (event: WsEvent) => void;
+let socket: WebSocket | null = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let intentionallyClosed = false;
 
-interface WsEmitter {
-  destroy(): void;
+function pick(o: Record<string, unknown>, ...keys: string[]): number {
+  for (const k of keys) {
+    const v = o[k];
+    if (typeof v === "number") return v;
+  }
+  return 0;
 }
 
-// Deterministic drift so demo replays are visually consistent.
-function drift(base: number, amplitude: number, tick: number, phase: number): number {
-  return +(base + amplitude * Math.sin((tick + phase) * 0.4)).toFixed(4);
-}
-
-function buildSensorUpdate(machine: Machine, tick: number): SensorUpdateEvent {
-  const phase = parseInt(machine.machine_id.replace('M', ''), 10);
-  const isAnomalous = machine.current_anomaly_score >= 0.65;
-
-  const readings: SensorReadings = {
-    spindle_vibration_rms: drift(machine.spindle_vibration_rms, isAnomalous ? 0.8 : 0.15, tick, phase),
-    motor_torque_current: drift(machine.motor_torque_current, isAnomalous ? 4.0 : 1.2, tick, phase + 1),
-    spindle_temp: drift(machine.spindle_temp, isAnomalous ? 2.5 : 0.6, tick, phase + 2),
-    cutting_force_variance: drift(machine.cutting_force_variance, isAnomalous ? 0.008 : 0.003, tick, phase + 3),
-    coolant_flow_rate: drift(machine.coolant_flow_rate, isAnomalous ? -0.9 : 0.2, tick, phase + 4),
-    axis_position_error: drift(machine.axis_position_error, isAnomalous ? 0.002 : 0.0003, tick, phase + 5),
-    spindle_speed_deviation: drift(machine.spindle_speed_deviation, isAnomalous ? 0.18 : 0.05, tick, phase + 6),
-    power_consumption_delta: drift(machine.power_consumption_delta, isAnomalous ? 0.22 : 0.03, tick, phase + 7),
-  };
-
-  const anomalyDrift = drift(machine.current_anomaly_score, isAnomalous ? 0.06 : 0.02, tick, phase + 8);
-  const anomaly_score = Math.min(1, Math.max(0, anomalyDrift));
-
+function normalizeReadings(r: Record<string, unknown>): SensorReadings {
   return {
-    type: 'SENSOR_UPDATE',
-    timestamp: new Date().toISOString(),
-    machine_id: machine.machine_id,
-    readings,
-    ml_scores: {
-      equipment_anomaly_score: anomaly_score,
-      equipment_failure_predicted: anomaly_score >= 0.85,
-      production_scrap_probability: Math.min(1, Math.max(0, drift(anomaly_score * 0.9, 0.04, tick, phase + 9))),
-    },
-    active_job_id: machine.active_job_id,
-    active_job: machine.active_job,
+    spindleVibrationRms: pick(r, "spindleVibrationRms", "spindle_vibration_rms"),
+    motorTorqueCurrent: pick(r, "motorTorqueCurrent", "motor_torque_current"),
+    spindleTemp: pick(r, "spindleTemp", "spindle_temp"),
+    cuttingForceVariance: pick(r, "cuttingForceVariance", "cutting_force_variance"),
+    coolantFlowRate: pick(r, "coolantFlowRate", "coolant_flow_rate"),
+    axisPositionError: pick(r, "axisPositionError", "axis_position_error"),
+    spindleSpeedDeviation: pick(r, "spindleSpeedDeviation", "spindle_speed_deviation"),
+    powerConsumptionDelta: pick(r, "powerConsumptionDelta", "power_consumption_delta"),
   };
 }
 
-export class MockWebSocketEmitter implements WsEmitter {
-  private handlers: Set<WsEventHandler> = new Set();
-  private timers: ReturnType<typeof setInterval>[] = [];
-  private fleet: Machine[] = [];
-  private tick = 0;
-
-  constructor() {
-    fetchFleet().then((machines) => {
-      this.fleet = machines;
-      this.startEmitting();
-    });
-  }
-
-  subscribe(handler: WsEventHandler): () => void {
-    this.handlers.add(handler);
-    return () => this.handlers.delete(handler);
-  }
-
-  private emit(event: WsEvent) {
-    this.handlers.forEach((h) => h(event));
-  }
-
-  private startEmitting() {
-    // Sensor updates every 5 s, staggered by 400 ms per machine.
-    this.fleet.forEach((machine, idx) => {
-      const id = setTimeout(() => {
-        this.emit(buildSensorUpdate(machine, this.tick));
-        const interval = setInterval(() => {
-          this.tick++;
-          const updated = this.fleet.find((m) => m.machine_id === machine.machine_id) ?? machine;
-          this.emit(buildSensorUpdate(updated, this.tick));
-        }, 5000);
-        this.timers.push(interval);
-      }, idx * 400) as unknown as ReturnType<typeof setInterval>;
-      this.timers.push(id);
-    });
-
-    // Periodic agent action on M7 (the high-risk machine in demo data).
-    const agentInterval = setInterval(() => {
-      this.emit({
-        type: 'AGENT_ACTION',
+function dispatch(msg: { type: string; [k: string]: unknown }): void {
+  const store = useStore.getState();
+  switch (msg.type) {
+    case "SENSOR_UPDATE": {
+      const machineId = String(msg.machine_id ?? "");
+      if (!machineId) return;
+      const reading: SensorReading = {
+        machineId,
+        healthScore: typeof msg.health_score === "number" ? msg.health_score : 0,
+        alertLevel: (msg.alert_level as AlertLevel) ?? "normal",
+        readings: normalizeReadings((msg.readings as Record<string, unknown>) ?? {}),
+        receivedAt: Date.now(),
+      };
+      store.updateSensorReading(machineId, reading);
+      break;
+    }
+    case "AGENT_ACTION": {
+      let actions: string[] = [];
+      const raw = msg.actions_taken;
+      try {
+        if (typeof raw === "string") {
+          const parsed = JSON.parse(raw);
+          actions = Array.isArray(parsed) ? parsed.map(String) : [];
+        } else if (Array.isArray(raw)) {
+          actions = raw.map((a) => (typeof a === "string" ? a : JSON.stringify(a)));
+        }
+      } catch {
+        actions = [];
+      }
+      const log: AgentLog = {
+        agentType: String(msg.agent_type ?? "unknown"),
+        reasoningTrace: String(msg.reasoning_trace ?? ""),
+        actionsTaken: actions,
+        incidentId: String(msg.incident_id ?? ""),
         timestamp: new Date().toISOString(),
-        agent_type: 'maintenance',
-        machine_id: 'M7',
-        reasoning_trace:
-          'Anomaly score crossed 0.65 threshold. Checking inventory for spindle bearing SKU-BEARING-7204. Notifying supervisor via WhatsApp.',
-        actions_taken: [
-          { tool: 'get_machine_status', arguments: { machine_id: 'M7' }, result: { health_score: 0.41, status: 'running' } },
-          { tool: 'check_inventory', arguments: { sku_id: 'SKU-BEARING-7204' }, result: { qty_available: 3, days_of_stock: 3 } },
-          { tool: 'notify_supervisor', arguments: { message: 'M7 anomaly 0.71 — bearing stock critical', severity: 'high', channel: 'whatsapp' }, result: { notified: true } },
-        ],
-        status: 'completed',
-      });
-    }, 30000);
-    this.timers.push(agentInterval);
-
-    // Periodic escalation on M12 (halted machine).
-    const escalationInterval = setInterval(() => {
-      this.emit({
-        type: 'ESCALATION_PLACED',
-        timestamp: new Date().toISOString(),
-        incident_id: `INC-${1000 + this.tick}`,
-        machine_id: 'M12',
-        severity: 'critical',
-        message: 'M12 Press Unit B halted — spindle temp 88.6°C exceeds safe limit. Safe-stop executed.',
-        financial_impact_inr: 180000,
-      });
-    }, 60000);
-    this.timers.push(escalationInterval);
-  }
-
-  destroy() {
-    this.timers.forEach((t) => clearInterval(t));
-    this.timers = [];
-    this.handlers.clear();
+      };
+      store.appendAgentLog(log);
+      break;
+    }
+    case "ESCALATION_PLACED": {
+      const esc: Escalation = {
+        escalationId: Number(msg.escalation_id ?? 0),
+        message: String(msg.message ?? ""),
+        financialImpactInr:
+          typeof msg.financial_impact_inr === "number" ? msg.financial_impact_inr : 0,
+        timestamp: String(msg.timestamp ?? new Date().toISOString()),
+        status: "pending",
+        callPlaced: true,
+        machineId: msg.machine_id ? String(msg.machine_id) : undefined,
+      };
+      store.setEscalation(esc);
+      break;
+    }
+    case "SUPERVISOR_RESPONSE": {
+      const id = Number(msg.escalation_id ?? 0);
+      const response = msg.response === "approved" || msg.response === "rejected"
+        ? msg.response
+        : "pending";
+      if (response !== "pending") {
+        store.updateEscalationStatus(id, response);
+      }
+      break;
+    }
+    case "INCIDENT_RESOLVED": {
+      const incidentId = String(msg.incident_id ?? "");
+      if (incidentId) store.resolveIncident(incidentId);
+      break;
+    }
+    case "DEMO_RESET": {
+      store.clearEscalation();
+      store.setAgentLogs([]);
+      Promise.allSettled([loadFleet(), loadInventory(), loadOpenIncidents()]);
+      break;
+    }
   }
 }
 
-// Singleton instance shared across the app.
-let _instance: MockWebSocketEmitter | null = null;
+function scheduleReconnect(): void {
+  if (intentionallyClosed) return;
+  if (reconnectTimer) return;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connect();
+  }, RECONNECT_DELAY_MS);
+}
 
-export function getWebSocketEmitter(): MockWebSocketEmitter {
-  if (!_instance) _instance = new MockWebSocketEmitter();
-  return _instance;
+export function connect(): void {
+  if (typeof window === "undefined") return;
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  intentionallyClosed = false;
+  try {
+    socket = new WebSocket(WS_URL);
+  } catch {
+    useStore.getState().setWsConnected(false);
+    scheduleReconnect();
+    return;
+  }
+  socket.onopen = () => {
+    useStore.getState().setWsConnected(true);
+  };
+  socket.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data);
+      if (data && typeof data.type === "string") dispatch(data);
+    } catch {
+      // ignore malformed frames
+    }
+  };
+  socket.onclose = () => {
+    useStore.getState().setWsConnected(false);
+    scheduleReconnect();
+  };
+  socket.onerror = () => {
+    try {
+      socket?.close();
+    } catch {
+      // close errors are non-fatal
+    }
+  };
+}
+
+export function disconnect(): void {
+  intentionallyClosed = true;
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (socket) {
+    try {
+      socket.close();
+    } catch {
+      // ignore
+    }
+    socket = null;
+  }
+  useStore.getState().setWsConnected(false);
 }

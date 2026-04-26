@@ -1,55 +1,80 @@
-import { create } from 'zustand';
-import type { Machine } from '@/types/machine';
+import { create } from "zustand";
+import type { Machine, SensorReading } from "@/types/machine";
+import type { AgentLog } from "@/types/agent";
+import type { Incident } from "@/types/incident";
+import type { InventoryItem } from "@/types/inventory";
+import type { Escalation, EscalationStatus } from "@/types/escalation";
+import type { SystemHealth } from "@/types/system";
 
-// --- Machines slice (Person 1) ---
-
-interface MachinesSlice {
+interface StoreState {
   machines: Machine[];
+  sensorReadings: Record<string, SensorReading>;
+  agentLogs: AgentLog[];
+  incidents: Incident[];
+  inventory: InventoryItem[];
+  activeEscalation: Escalation | null;
+  systemHealth: SystemHealth | null;
+  wsConnected: boolean;
+
   setMachines: (machines: Machine[]) => void;
-  updateMachineSensors: (
-    machineId: string,
-    patch: Partial<Machine>,
-  ) => void;
-  updateMachineField: <K extends keyof Machine>(
-    machineId: string,
-    field: K,
-    value: Machine[K],
-  ) => void;
+  updateSensorReading: (machineId: string, reading: SensorReading) => void;
+
+  appendAgentLog: (log: AgentLog) => void;
+  setAgentLogs: (logs: AgentLog[]) => void;
+
+  setIncidents: (incidents: Incident[]) => void;
+  resolveIncident: (incidentId: string) => void;
+
+  setInventory: (items: InventoryItem[]) => void;
+
+  setEscalation: (esc: Escalation) => void;
+  updateEscalationStatus: (id: number, status: EscalationStatus) => void;
+  clearEscalation: () => void;
+
+  setSystemHealth: (health: SystemHealth) => void;
+  setWsConnected: (connected: boolean) => void;
 }
 
-// --- Stub slices for Person 2 — do not implement these ---
-
-interface AgentLogsSlice {
-  // Implemented by Person 2 in store/actions/agentActions.ts
-}
-
-interface EscalationSlice {
-  // Implemented by Person 2 in store/actions/escalationActions.ts
-}
-
-interface InventorySlice {
-  // Implemented by Person 2 in store/actions/inventoryActions.ts
-}
-
-type StoreState = MachinesSlice & AgentLogsSlice & EscalationSlice & InventorySlice;
-
-export const useStore = create<StoreState>()((set) => ({
-  // machines slice
+export const useStore = create<StoreState>((set) => ({
   machines: [],
+  sensorReadings: {},
+  agentLogs: [],
+  incidents: [],
+  inventory: [],
+  activeEscalation: null,
+  systemHealth: null,
+  wsConnected: false,
 
   setMachines: (machines) => set({ machines }),
+  updateSensorReading: (machineId, reading) =>
+    set((s) => ({
+      sensorReadings: { ...s.sensorReadings, [machineId]: reading },
+    })),
 
-  updateMachineSensors: (machineId, patch) =>
-    set((state) => ({
-      machines: state.machines.map((m) =>
-        m.machine_id === machineId ? { ...m, ...patch } : m,
+  appendAgentLog: (log) =>
+    set((s) => ({ agentLogs: [log, ...s.agentLogs].slice(0, 200) })),
+  setAgentLogs: (agentLogs) => set({ agentLogs }),
+
+  setIncidents: (incidents) => set({ incidents }),
+  resolveIncident: (incidentId) =>
+    set((s) => ({
+      incidents: s.incidents.map((i) =>
+        i.incidentId === incidentId ? { ...i, status: "resolved" as const } : i,
       ),
     })),
 
-  updateMachineField: (machineId, field, value) =>
-    set((state) => ({
-      machines: state.machines.map((m) =>
-        m.machine_id === machineId ? { ...m, [field]: value } : m,
-      ),
+  setInventory: (inventory) => set({ inventory }),
+
+  setEscalation: (activeEscalation) => set({ activeEscalation }),
+  updateEscalationStatus: (id, status) =>
+    set((s) => ({
+      activeEscalation:
+        s.activeEscalation && s.activeEscalation.escalationId === id
+          ? { ...s.activeEscalation, status }
+          : s.activeEscalation,
     })),
+  clearEscalation: () => set({ activeEscalation: null }),
+
+  setSystemHealth: (systemHealth) => set({ systemHealth }),
+  setWsConnected: (wsConnected) => set({ wsConnected }),
 }));

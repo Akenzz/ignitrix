@@ -1,63 +1,53 @@
-// Frozen after initial commit — coordinate with Person 2 before changing.
+import type { AlertLevel } from "./machine";
 
-import type { SensorReadings, MLScores } from './machine';
-
-export interface SensorUpdateEvent {
-  type: 'SENSOR_UPDATE';
-  timestamp: string;
+export interface SensorUpdateMessage {
+  type: "SENSOR_UPDATE";
   machine_id: string;
-  readings: SensorReadings;
-  ml_scores: MLScores;
-  active_job_id: string | null;
-  active_job: string | null;
+  health_score: number;
+  readings: Record<string, number>;
+  alert_level: AlertLevel;
 }
 
-export interface AgentAction {
-  tool: string;
-  arguments: Record<string, unknown>;
-  result: Record<string, unknown>;
-}
-
-export interface AgentActionEvent {
-  type: 'AGENT_ACTION';
-  timestamp: string;
-  agent_type: 'maintenance' | 'production' | 'supplychain' | 'orchestrator';
-  machine_id?: string;
-  job_id?: string;
-  sku_id?: string;
+export interface AgentActionMessage {
+  type: "AGENT_ACTION";
+  agent_type: string;
   reasoning_trace: string;
-  actions_taken: AgentAction[];
-  status: 'completed' | 'fallback' | 'max_iterations_reached';
+  actions_taken: string;
+  incident_id: string;
 }
 
-export interface EscalationPlacedEvent {
-  type: 'ESCALATION_PLACED';
-  timestamp: string;
-  incident_id: string;
-  machine_id?: string;
-  severity: 'low' | 'medium' | 'high' | 'critical';
+export interface EscalationPlacedMessage {
+  type: "ESCALATION_PLACED";
+  escalation_id: number;
   message: string;
-  financial_impact_inr?: number;
+  financial_impact_inr: number;
+  timestamp: string;
+  machine_id?: string;
 }
 
-export interface IncidentResolvedEvent {
-  type: 'INCIDENT_RESOLVED';
-  timestamp: string;
+export interface SupervisorResponseMessage {
+  type: "SUPERVISOR_RESPONSE";
+  escalation_id: number;
+  response: "approved" | "rejected";
+  actions_executing?: string[];
+}
+
+export interface IncidentResolvedMessage {
+  type: "INCIDENT_RESOLVED";
   incident_id: string;
-  resolution: string;
+  summary: string;
+  total_time_minutes: number;
+  loss_prevented_inr: number;
 }
 
-export interface SupervisorResponseEvent {
-  type: 'SUPERVISOR_RESPONSE';
-  timestamp: string;
-  escalation_id: string;
-  approved: boolean;
-  message?: string;
+export interface DemoResetMessage {
+  type: "DEMO_RESET";
 }
 
-export type WsEvent =
-  | SensorUpdateEvent
-  | AgentActionEvent
-  | EscalationPlacedEvent
-  | IncidentResolvedEvent
-  | SupervisorResponseEvent;
+export type WsMessage =
+  | SensorUpdateMessage
+  | AgentActionMessage
+  | EscalationPlacedMessage
+  | SupervisorResponseMessage
+  | IncidentResolvedMessage
+  | DemoResetMessage;

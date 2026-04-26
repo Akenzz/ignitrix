@@ -1,20 +1,28 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
-import './globals.css';
+import type { Metadata } from "next";
+import { JetBrains_Mono } from "next/font/google";
+import "./globals.css";
+import { Toaster } from "@/components/ui/Toaster";
 
-const geistSans = Geist({ variable: '--font-sans', subsets: ['latin'] });
-const geistMono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] });
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+});
 
 export const metadata: Metadata = {
-  title: 'BharatAuto ColdGuard',
-  description: 'Agentic AI dashboard for factory floor monitoring — IGNITRIX Hackathon 2026',
+  title: "BharatAuto ColdGuard",
+  description: "Real-time agentic AI dashboard for smart manufacturing",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en" className="dark">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${jetbrainsMono.variable} antialiased`}>
         {children}
+        <Toaster />
       </body>
     </html>
   );
