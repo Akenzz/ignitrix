@@ -1,0 +1,49 @@
+CHROMADB MEMORY RECALL — BharatAuto ColdGuard
+Collection: incident_memory
+Embedding model: sentence-transformers/all-MiniLM-L6-v2
+Query: "M7 spindle vibration breach + JOB-441 scrap risk + SKU-BEARING-7204 stockout"
+
+---
+
+[MATCH 1 · cosine 0.847]
+Incident: INC-1002
+Machine: M5
+Date: 2026-04-17
+Pattern: anomaly_score=0.0687, spindle_vibration_rms=3.03, motor_torque_current=106.5, spindle_temp=56.2, financial_impact=₹1,80,000
+Action taken: get_machine_status, halt_production_job
+Outcome: resolved
+Hours before failure: 1.0
+Lesson learned: Observed scrap risk, halted job to protect customer SLA.
+
+[MATCH 2 · cosine 0.792]
+Incident: INC-1003
+Machine: unknown (supply-chain)
+Date: 2026-04-21
+Pattern: financial_impact=₹3,20,000, stockout cascade
+Action taken: get_inventory_level, get_supplier_eta, trigger_reorder
+Outcome: resolved
+Hours before failure: 3.0
+Lesson learned: Checked lead times and issued emergency reorder.
+
+---
+
+DERIVED LEARNINGS (k=2):
+
+1. When equipment anomaly co-occurs with production scrap risk on the SAME machine,
+   halting the job ahead of the failure window has historically protected the SLA
+   (see INC-1002, 1.0 h pre-failure halt).
+
+2. Supply-chain stockouts whose lead-time exceeds days-remaining have been resolved
+   by emergency reorder via fastest supplier within the 3-hour decision window
+   (see INC-1003, lead-time normalisation).
+
+3. Cascade incidents (equipment + production + supply-chain) have an average
+   financial impact of ₹2,50,000 in the recall set; current cascade carries
+   estimated impact ₹5,40,000 — above the supervisor escalation threshold (₹5,00,000).
+
+4. Both prior incidents reached "resolved" status when the supervisor was
+   contacted within the first hour of detection.
+
+CONFIDENCE: high (2/2 matches above 0.75 cosine threshold)
+RECOMMENDATION: dispatch maintenance + supplychain agents in parallel,
+                escalate to supervisor via voice channel, halt JOB-441.

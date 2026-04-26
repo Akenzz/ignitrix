@@ -13,11 +13,10 @@ import { loadFleet, setMachines } from "@/store/actions/machineActions";
 import { loadInventory } from "@/store/actions/inventoryActions";
 import { loadOpenIncidents, setIncidents } from "@/store/actions/incidentActions";
 import { loadSystemHealth } from "@/store/actions/systemActions";
-import { setAgentLogs } from "@/store/actions/agentActions";
 import { setEscalation } from "@/store/actions/escalationActions";
 import { createEscalation } from "@/lib/api/escalationApi";
+import { runAgentPipeline } from "@/lib/agentPipeline";
 import {
-  DEMO_AGENT_LOGS,
   DEMO_INCIDENTS,
   DEMO_INVENTORY,
   DEMO_MACHINES,
@@ -191,11 +190,9 @@ export default function DashboardPage() {
       await loadInventoryData();
       await loadIncidentsData();
 
-      // FIX: Seed agent log panel with starter activity so it never sits empty
-      // before the first WS AGENT_ACTION arrives.
-      if (useStore.getState().agentLogs.length === 0) {
-        setAgentLogs(DEMO_AGENT_LOGS);
-      }
+      // Agent log panel intentionally starts empty. Real entries are produced
+      // by runAgentPipeline() once the escalation fires (ChromaDB recall +
+      // Groq llama-3.3-70b-versatile reasoning).
 
       if (!cancelled && mountedRef.current) {
         setWsEnabled(true);
@@ -243,6 +240,18 @@ export default function DashboardPage() {
         });
         toast("Backend unreachable — escalation shown locally", "error");
       }
+
+      // Once the call is initiated, run the ChromaDB-recall → Groq-LLM
+      // reasoning pipeline. Each stage appends a real entry to the agent
+      // activity panel. Errors are swallowed so the UI never breaks.
+      if (cancelled || !mountedRef.current) return;
+      void runAgentPipeline({
+        machineId: DEMO_ESCALATION.machineId,
+        incidentId: DEMO_ESCALATION.incidentId,
+        financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+      }).catch(() => {
+        // pipeline already logs fallbacks; nothing else to do
+      });
     }, DEMO_ESCALATION_DELAY_MS);
 
     return () => {
