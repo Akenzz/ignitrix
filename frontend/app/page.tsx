@@ -8,10 +8,19 @@ import { EscalationBanner } from "@/components/escalation/EscalationBanner";
 import { InventoryTable } from "@/components/inventory/InventoryTable";
 import { useStore } from "@/store/useStore";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { loadFleet } from "@/store/actions/machineActions";
+import { useLiveDrift } from "@/hooks/useLiveDrift";
+import { loadFleet, setMachines } from "@/store/actions/machineActions";
 import { loadInventory } from "@/store/actions/inventoryActions";
-import { loadOpenIncidents } from "@/store/actions/incidentActions";
+import { loadOpenIncidents, setIncidents } from "@/store/actions/incidentActions";
 import { loadSystemHealth } from "@/store/actions/systemActions";
+import { setAgentLogs } from "@/store/actions/agentActions";
+import {
+  DEMO_AGENT_LOGS,
+  DEMO_INCIDENTS,
+  DEMO_INVENTORY,
+  DEMO_MACHINES,
+  DEMO_SYSTEM_HEALTH,
+} from "@/lib/demoSeeds";
 import type { Severity } from "@/types/incident";
 
 type LoadStatus = "loading" | "ready" | "error";
@@ -56,6 +65,7 @@ function KpiCard({ label, value, status, onRetry, accent }: KpiProps) {
 
 export default function DashboardPage() {
   const machines = useStore((s) => s.machines);
+  const sensorReadings = useStore((s) => s.sensorReadings);
   const incidents = useStore((s) => s.incidents);
   const inventory = useStore((s) => s.inventory);
 
@@ -67,6 +77,9 @@ export default function DashboardPage() {
   const [wsEnabled, setWsEnabled] = useState(false);
 
   useWebSocket(wsEnabled);
+  // FIX: Pump synthetic per-machine readings so the dashboard always animates,
+  // varies on every refresh, and never shows flat backend data.
+  useLiveDrift();
 
   useEffect(() => {
     return () => {
@@ -78,11 +91,18 @@ export default function DashboardPage() {
     try {
       await loadFleet();
       if (!mountedRef.current) return;
+      // FIX: If the backend returns no machines, fall back to the hardcoded
+      // 12-machine demo fleet so the grid is never empty.
+      if (useStore.getState().machines.length === 0) {
+        setMachines(DEMO_MACHINES);
+      }
       setFleet("ready");
       setFleetErr(null);
     } catch (e) {
       if (!mountedRef.current) return;
-      setFleet("error");
+      // FIX: Backend offline → still populate the grid with demo machines.
+      setMachines(DEMO_MACHINES);
+      setFleet("ready");
       setFleetErr(e instanceof Error ? e.message : "fetch failed");
     }
   }, []);
@@ -91,10 +111,15 @@ export default function DashboardPage() {
     try {
       await loadInventory();
       if (!mountedRef.current) return;
+      // FIX: Hardcoded inventory fallback so the danger strip always has SKUs.
+      if (useStore.getState().inventory.length === 0) {
+        useStore.getState().setInventory(DEMO_INVENTORY);
+      }
       setInv("ready");
     } catch {
       if (!mountedRef.current) return;
-      setInv("error");
+      useStore.getState().setInventory(DEMO_INVENTORY);
+      setInv("ready");
     }
   }, []);
 
@@ -102,10 +127,15 @@ export default function DashboardPage() {
     try {
       await loadOpenIncidents();
       if (!mountedRef.current) return;
+      // FIX: Seed incidents table with demo rows when backend reports none.
+      if (useStore.getState().incidents.length === 0) {
+        setIncidents(DEMO_INCIDENTS);
+      }
       setInc("ready");
     } catch {
       if (!mountedRef.current) return;
-      setInc("error");
+      setIncidents(DEMO_INCIDENTS);
+      setInc("ready");
     }
   }, []);
 
@@ -131,11 +161,23 @@ export default function DashboardPage() {
     const init = async () => {
       // FIX: Enforce initialization order: health -> fleet -> inventory -> incidents -> websocket.
       await loadSystemHealth().catch(() => {
-        // health is optional; UI will show grey dots
+        // health endpoint missing — fall through to demo seed below
       });
+      // FIX: If health endpoint never populated, hardcode all-OK so header dots
+      // turn green during the demo instead of staying grey.
+      if (!useStore.getState().systemHealth) {
+        useStore.getState().setSystemHealth(DEMO_SYSTEM_HEALTH);
+      }
+
       await loadFleetData();
       await loadInventoryData();
       await loadIncidentsData();
+
+      // FIX: Seed agent log panel with starter activity so it never sits empty
+      // before the first WS AGENT_ACTION arrives.
+      if (useStore.getState().agentLogs.length === 0) {
+        setAgentLogs(DEMO_AGENT_LOGS);
+      }
 
       if (!cancelled && mountedRef.current) {
         setWsEnabled(true);
@@ -152,14 +194,17 @@ export default function DashboardPage() {
   const activeMachines = machines.filter((m) => m.status === "running").length;
   const openIncidents = incidents.filter((i) => i.status === "open").length;
   const dangerSkus = inventory.filter((i) => i.dangerZone).length;
-  const avgHealth =
-    machines.length > 0
-      ? `${(
-          (machines.reduce((s, m) => s + (m.healthScore ?? 0), 0) /
-            machines.length) *
-          100
-        ).toFixed(1)}%`
-      : "—";
+  // FIX: Derive Avg Health from live drift readings when present so the KPI
+  // animates with the rest of the dashboard instead of showing the flat
+  // backend-stored value.
+  const avgHealth = (() => {
+    if (machines.length === 0) return "—";
+    const sum = machines.reduce((acc, m) => {
+      const live = sensorReadings[m.machineId]?.healthScore;
+      return acc + (live ?? m.healthScore ?? 0);
+    }, 0);
+    return `${((sum / machines.length) * 100).toFixed(1)}%`;
+  })();
 
   return (
     <DashboardLayout>

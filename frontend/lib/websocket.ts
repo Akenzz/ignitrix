@@ -162,7 +162,7 @@ function dispatch(msg: Record<string, unknown>): void {
 
   switch (msg.type) {
     case "AGENT_ACTION": {
-      const actionMsg = msg as AgentActionMessage;
+      const actionMsg = msg as unknown as AgentActionMessage;
       const actions = parseActions(actionMsg.actions_taken ?? actionMsg.actions);
       const log: AgentLog = {
         agentType: toAgentType(msg.agent_type),
@@ -191,7 +191,7 @@ function dispatch(msg: Record<string, unknown>): void {
     }
     case "SUPERVISOR_RESPONSE": {
       const id = Number(msg.escalation_id ?? 0);
-      const response = parseSupervisorStatus(msg as SupervisorResponseMessage);
+      const response = parseSupervisorStatus(msg as unknown as SupervisorResponseMessage);
       if (response !== "pending") {
         store.updateEscalationStatus(id, response);
       }
