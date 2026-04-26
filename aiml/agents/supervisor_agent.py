@@ -16,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from aiml.agent_runtime import groq_client, post_json
+from aiml.memory.memory_rag import summarize_memory_match
 from aiml.shared import env_value
 
 
@@ -43,6 +44,24 @@ def _compose_fallback_message(incident_context: dict[str, Any]) -> str:
     failure = incident_context.get("type", "critical event")
     impact = int(float(incident_context.get("financial_impact_inr", 0)))
     return f"{failure} on {subject}. Impact ₹{impact}. Action required now. Reply YES to approve / NO to reject."
+
+
+def _memory_context(incident_context: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Fetch a short memory summary for the supervisor escalation message."""
+
+    machine_id = incident_context.get("machine_id") or incident_context.get("id") or ""
+    symptoms = incident_context.get("symptoms") or incident_context.get("reasoning_trace") or incident_context.get("type", "critical event")
+    if not machine_id:
+        return "", {"memory_match": False}
+    payload = summarize_memory_match(machine_id, str(symptoms))
+    if payload.get("memory_match"):
+        top_match = payload.get("top_match") or {}
+        memory_line = (
+            f"This pattern matches previous incident {top_match.get('incident_id')}. "
+            f"Previously caused failure in {top_match.get('hours_before_failure', 0.0)} hours."
+        )
+        return memory_line, payload
+    return "", payload
 
 
 def _poll_response(escalation_id: Any, timeout_seconds: int = 30) -> dict[str, Any] | None:
@@ -75,6 +94,7 @@ def run_supervisor_agent(incident_context: dict[str, Any]) -> dict[str, Any]:
     client = groq_client()
     financial_impact = float(incident_context.get("financial_impact_inr", 0.0))
     channel = _determine_channel(financial_impact)
+    memory_line, memory_summary = _memory_context(incident_context)
     if client is None:
         message = _compose_fallback_message(incident_context)
     else:
@@ -82,7 +102,7 @@ def run_supervisor_agent(incident_context: dict[str, Any]) -> dict[str, Any]:
             response = client.chat.completions.create(
                 model="llama-3.3-70b-versatile",
                 messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": f"{SYSTEM_PROMPT}\n\nPAST INCIDENTS:\n{memory_line or 'No similar incidents found.'}"},
                     {"role": "user", "content": str(incident_context)},
                 ],
                 temperature=0.2,
@@ -90,6 +110,9 @@ def run_supervisor_agent(incident_context: dict[str, Any]) -> dict[str, Any]:
             message = (response.choices[0].message.content or _compose_fallback_message(incident_context)).strip()
         except Exception:
             message = _compose_fallback_message(incident_context)
+
+    if memory_line:
+        message = f"{memory_line} {message}".strip()
 
     backend_url = env_value("JAVA_BACKEND_URL", "http://localhost:8080")
     payload = {
@@ -110,5 +133,6 @@ def run_supervisor_agent(incident_context: dict[str, Any]) -> dict[str, Any]:
         "channel": channel,
         "escalation_id": escalation_id,
         "message": message[:300],
+        "memory_match": memory_summary.get("memory_match", False),
         "supervisor_response": poll_result,
     }

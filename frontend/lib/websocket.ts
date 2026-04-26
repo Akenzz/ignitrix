@@ -12,7 +12,8 @@ import { loadFleet } from "@/store/actions/machineActions";
 import { loadInventory } from "@/store/actions/inventoryActions";
 import { loadOpenIncidents } from "@/store/actions/incidentActions";
 
-const WS_URL = "ws://localhost:8080/ws";
+const WS_URL =
+  process.env.NEXT_PUBLIC_SENSOR_WS_URL ?? "ws://localhost:8000/ws/sensor-stream";
 const RECONNECT_DELAY_MS = 3000;
 
 let socket: WebSocket | null = null;

@@ -403,10 +403,25 @@ def file_incident_report(incident_id: str, include_agent_trace: bool = True) -> 
     }
     report_file = reports_path() / f"{incident_id}.json"
     report_file.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+
+    reflexion_result: dict[str, Any] | None = None
+    if incident.get("status") in {"resolved", "rejected", "failed"}:
+        try:
+            from aiml.memory.reflexion_graph import run_reflexion
+
+            reflexion_result = run_reflexion(
+                payload,
+                sensor_history=payload.get("sensor_history"),
+                action_taken=payload.get("agent_logs"),
+                outcome=incident.get("status"),
+            )
+        except Exception as exc:  # pragma: no cover - reflexion should never block reporting
+            reflexion_result = {"error": str(exc)}
     return {
         "report_path": str(report_file),
         "filed_at": payload["generated_at"],
         "event_count": payload["summary"]["event_count"],
+        "reflexion": reflexion_result,
     }
 
 
