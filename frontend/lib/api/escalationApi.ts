@@ -1,4 +1,5 @@
 import type {
+  EscalationCreatedResponse,
   EscalationStatusResponse,
 } from "@/types/escalation";
 
@@ -16,6 +17,36 @@ function normalizeEscalationStatus(value: unknown): EscalationStatusResponse["st
     return "rejected";
   }
   return "pending";
+}
+
+export interface CreateEscalationRequest {
+  message: string;
+  channel: string;
+  supervisorPhone: string;
+  incidentId: string;
+  financialImpactInr: number;
+}
+
+export async function createEscalation(
+  req: CreateEscalationRequest,
+): Promise<EscalationCreatedResponse> {
+  const r = await fetch("/api/escalate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: req.message,
+      channel: req.channel,
+      supervisor_phone: req.supervisorPhone,
+      incident_id: req.incidentId,
+      financial_impact_inr: req.financialImpactInr,
+    }),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = (await r.json()) as Record<string, unknown>;
+  return {
+    escalationId: Number(data.escalationId ?? data.escalation_id ?? 0),
+    callPlaced: Boolean(data.callPlaced ?? data.call_placed ?? false),
+  };
 }
 
 export async function getEscalationStatus(id: number): Promise<EscalationStatusResponse> {

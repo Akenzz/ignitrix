@@ -14,6 +14,8 @@ import { loadInventory } from "@/store/actions/inventoryActions";
 import { loadOpenIncidents, setIncidents } from "@/store/actions/incidentActions";
 import { loadSystemHealth } from "@/store/actions/systemActions";
 import { setAgentLogs } from "@/store/actions/agentActions";
+import { setEscalation } from "@/store/actions/escalationActions";
+import { createEscalation } from "@/lib/api/escalationApi";
 import {
   DEMO_AGENT_LOGS,
   DEMO_INCIDENTS,
@@ -21,7 +23,23 @@ import {
   DEMO_MACHINES,
   DEMO_SYSTEM_HEALTH,
 } from "@/lib/demoSeeds";
+import { toast } from "@/lib/toast";
 import type { Severity } from "@/types/incident";
+
+// Demo escalation that fires 10 s after page mount.
+// Backend places the actual Twilio call to the supervisor; if the request
+// fails, we still seed the banner so the UI shows the escalation state.
+const DEMO_ESCALATION_DELAY_MS = 10_000;
+const DEMO_SUPERVISOR_PHONE = "+917619562240";
+const DEMO_ESCALATION = {
+  message:
+    "Critical cascade detected: M7 spindle vibration breach + JOB-441 scrap risk 0.72 + SKU-BEARING-7204 stockout in 3 days. Estimated impact ₹5,40,000.",
+  channel: "voice",
+  supervisorPhone: DEMO_SUPERVISOR_PHONE,
+  incidentId: "INC-1041",
+  financialImpactInr: 540000,
+  machineId: "M7",
+};
 
 type LoadStatus = "loading" | "ready" | "error";
 
@@ -186,8 +204,50 @@ export default function DashboardPage() {
 
     void init();
 
+    // FIX: Auto-fire the demo escalation 10 s after page load. Backend places
+    // the real Twilio call to the supervisor. If the POST fails (backend
+    // offline), we still seed a synthetic escalation so the banner appears.
+    const escalationTimer = setTimeout(async () => {
+      if (cancelled || !mountedRef.current) return;
+      try {
+        const r = await createEscalation(DEMO_ESCALATION);
+        if (cancelled || !mountedRef.current) return;
+        // Seed the banner immediately so the UI updates even before the
+        // backend's WebSocket ESCALATION_PLACED frame arrives.
+        setEscalation({
+          escalationId: r.escalationId || Date.now(),
+          message: DEMO_ESCALATION.message,
+          financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+          timestamp: new Date().toISOString(),
+          status: "pending",
+          callPlaced: r.callPlaced,
+          machineId: DEMO_ESCALATION.machineId,
+        });
+        toast(
+          r.callPlaced
+            ? `Escalation #${r.escalationId} — supervisor call placed`
+            : `Escalation #${r.escalationId} created (call gated by Twilio config)`,
+          r.callPlaced ? "success" : "error",
+        );
+      } catch {
+        if (cancelled || !mountedRef.current) return;
+        // Backend unreachable — still show the banner for the demo.
+        setEscalation({
+          escalationId: Date.now(),
+          message: DEMO_ESCALATION.message,
+          financialImpactInr: DEMO_ESCALATION.financialImpactInr,
+          timestamp: new Date().toISOString(),
+          status: "pending",
+          callPlaced: false,
+          machineId: DEMO_ESCALATION.machineId,
+        });
+        toast("Backend unreachable — escalation shown locally", "error");
+      }
+    }, DEMO_ESCALATION_DELAY_MS);
+
     return () => {
       cancelled = true;
+      clearTimeout(escalationTimer);
     };
   }, [loadFleetData, loadInventoryData, loadIncidentsData]);
 
