@@ -30,7 +30,7 @@ import type { Severity } from "@/types/incident";
 // Backend places the actual Twilio call to the supervisor; if the request
 // fails, we still seed the banner so the UI shows the escalation state.
 const DEMO_ESCALATION_DELAY_MS = 10_000;
-const DEMO_SUPERVISOR_PHONE = "+917619562240";
+const DEMO_SUPERVISOR_PHONE = "+917349047345";
 const DEMO_ESCALATION = {
   message:
     "Critical cascade detected: M7 spindle vibration breach + JOB-441 scrap risk 0.72 + SKU-BEARING-7204 stockout in 3 days. Estimated impact ₹5,40,000.",
