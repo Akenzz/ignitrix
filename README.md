@@ -1,4 +1,4 @@
-# BharatAuto ColdGuard — Ignitrix
+# BharatAuto ColdGuard - Ignitrix
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![React](https://img.shields.io/badge/React-19-149eca?logo=react)
@@ -11,7 +11,7 @@
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20RAG-FF6F00)
 ![Twilio](https://img.shields.io/badge/Twilio-Voice%20API-F22F46?logo=twilio)
 
-**BharatAuto ColdGuard (Ignitrix)** is an end-to-end, AI-powered smart manufacturing operations platform built for a 12-machine CNC plant (`M1`–`M12`). It ingests live 8-channel machine telemetry over WebSockets, scores equipment, production, and supply-chain risk using dedicated machine learning pipelines, orchestrates five autonomous LLM-powered agents with persistent RAG memory and LangGraph reflexion, and escalates critical incidents to plant supervisors via interactive Twilio voice calls — all unified in a real-time Next.js operations console.
+**BharatAuto ColdGuard (Ignitrix)** is an end-to-end, AI-powered smart manufacturing operations platform built for a 12-machine CNC plant (`M1`–`M12`). It ingests live 8-channel machine telemetry over WebSockets, scores equipment, production, and supply-chain risk using dedicated machine learning pipelines, orchestrates five autonomous LLM-powered agents with persistent RAG memory and LangGraph reflexion, and escalates critical incidents to plant supervisors via interactive Twilio voice calls - all unified in a real-time Next.js operations console.
 
 ---
 
@@ -374,9 +374,9 @@ Interactive Swagger UI is available at `http://localhost:8080/swagger-ui/index.h
 | | `POST /demo/trigger-cascade` | Triggers a coordinated equipment + production + supply-chain cascade |
 
 ### WebSocket Streams
-- `ws://localhost:8080/ws` — Frontend-facing relay (`SENSOR_UPDATE`, `AGENT_ACTION`, `ESCALATION_PLACED`, `SUPERVISOR_RESPONSE`, `INCIDENT_RESOLVED`, `DEMO_RESET`)
-- `ws://localhost:8000/ws/sensor-stream` — Bridged live telemetry stream
-- `ws://localhost:8765/ws` — Raw telemetry feed
+- `ws://localhost:8080/ws` - Frontend-facing relay (`SENSOR_UPDATE`, `AGENT_ACTION`, `ESCALATION_PLACED`, `SUPERVISOR_RESPONSE`, `INCIDENT_RESOLVED`, `DEMO_RESET`)
+- `ws://localhost:8000/ws/sensor-stream` - Bridged live telemetry stream
+- `ws://localhost:8765/ws` - Raw telemetry feed
 
 ---
 
