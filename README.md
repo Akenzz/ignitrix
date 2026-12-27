@@ -1,63 +1,207 @@
 # BharatAuto ColdGuard — Ignitrix
 
-Smart-manufacturing operations dashboard for a 12-machine CNC plant. The system observes live sensor telemetry, runs three ML risk models (equipment / production / supply chain), reasons over the results with five LLM-powered agents, and escalates critical incidents to the plant supervisor over a Twilio voice call — all surfaced through a Next.js operations console.
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19-149eca?logo=react)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.6-6DB33F?logo=springboot)
+![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Reflexion-1C3C3C)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Vector%20RAG-FF6F00)
+![Twilio](https://img.shields.io/badge/Twilio-Voice%20API-F22F46?logo=twilio)
 
-This repository contains four cooperating services and a one-shot launcher.
+**BharatAuto ColdGuard (Ignitrix)** is an end-to-end, AI-powered smart manufacturing operations platform built for a 12-machine CNC plant (`M1`–`M12`). It ingests live 8-channel machine telemetry over WebSockets, scores equipment, production, and supply-chain risk using dedicated machine learning pipelines, orchestrates five autonomous LLM-powered agents with persistent RAG memory and LangGraph reflexion, and escalates critical incidents to plant supervisors via interactive Twilio voice calls — all unified in a real-time Next.js operations console.
 
 ---
 
 ## Table of Contents
 
-1. [Architecture](#architecture)
-2. [Repository Layout](#repository-layout)
-3. [Quick Start](#quick-start)
-4. [Services & Ports](#services--ports)
-5. [End-to-End Data Flow](#end-to-end-data-flow)
-6. [Frontend Demo Behavior](#frontend-demo-behavior)
-7. [Agents](#agents)
-8. [Twilio Voice Escalation](#twilio-voice-escalation)
-9. [Configuration Reference](#configuration-reference)
-10. [Useful Endpoints](#useful-endpoints)
-11. [Demo Reset](#demo-reset)
-12. [Troubleshooting](#troubleshooting)
+1. [Problem & Solution](#problem--solution)
+2. [Key Capabilities](#key-capabilities)
+3. [System Architecture](#system-architecture)
+4. [Autonomous Incident-to-Escalation Workflow](#autonomous-incident-to-escalation-workflow)
+5. [Tech Stack](#tech-stack)
+6. [Machine Learning Pipelines](#machine-learning-pipelines)
+7. [Multi-Agent System, MCP Tools & Memory](#multi-agent-system-mcp-tools--memory)
+8. [Database & Persistence Model](#database--persistence-model)
+9. [Operations Console](#operations-console)
+10. [Repository Layout](#repository-layout)
+11. [Prerequisites & Quick Start](#prerequisites--quick-start)
+12. [Services & Ports](#services--ports)
+13. [Configuration Reference](#configuration-reference)
+14. [API & WebSocket Reference](#api--websocket-reference)
+15. [Component Documentation](#component-documentation)
 
 ---
 
-## Architecture
+## Problem & Solution
 
-```
-                      ┌──────────────────────────────────────────────┐
-                      │   Next.js Frontend (port 3000)               │
-                      │   app/page.tsx · Zustand store · Tailwind    │
-                      └───────────────┬──────────────────────────────┘
-                                      │ HTTP /api/*  +  WS /ws
-                                      ▼
-                      ┌──────────────────────────────────────────────┐
-                      │   Java Spring Boot Backend (port 8080)       │
-                      │   Controllers · WebSocketRelayService ·      │
-                      │   PythonProxyService · TwilioService         │
-                      └────────┬─────────────────────────┬───────────┘
-                               │ proxy                   │ Twilio REST
-                               ▼                         ▼
-        ┌──────────────────────────────┐         ┌─────────────────┐
-        │  Python ML API (port 8000)   │         │     Twilio      │
-        │  /predict/* · /agent/run ·   │         │  Voice + TwiML  │
-        │  /fleet/status · WS bridge   │         └─────────────────┘
-        └────────┬─────────────────────┘
-                 │ subscribe
-                 ▼
-        ┌──────────────────────────────┐
-        │  Sensor Simulator (port 8765)│
-        │  Generates live readings for │
-        │  M1–M12, runs ML scoring,    │
-        │  broadcasts on WS /ws        │
-        └──────────────────────────────┘
+Modern CNC manufacturing lines suffer from cascading failures: spindle bearing degradation leads to thermal drift, which triggers batch scrap, which in turn depletes critical spare-part inventory before replacement stock can arrive.
+
+**Ignitrix** solves this with a closed-loop **Sense → Predict → Reason → Act → Learn** architecture:
+- **Sense**: Streams 8-channel CNC telemetry every 5 seconds across all 12 machines.
+- **Predict**: Evaluates equipment anomaly/failure risk, batch scrap probability, and SKU stockout timelines in real time.
+- **Reason**: Dispatches specialist and orchestrator LLM agents (`llama-3.3-70b-versatile` via Groq) enriched with historical incident RAG context.
+- **Act**: Executes operational actions via FastMCP tools (scheduling maintenance, halting or reassigning jobs, issuing purchase orders, generating PDF incident reports) and places interactive Twilio voice calls to supervisors.
+- **Learn**: Evaluates resolved incidents with a LangGraph reflexion workflow and indexes lessons into ChromaDB.
+
+---
+
+## Key Capabilities
+
+- **Real-Time 12-Machine Telemetry**: Streams 8 CNC sensor channels (`spindle_vibration_rms`, `motor_torque_current`, `spindle_temp`, `cutting_force_variance`, `coolant_flow_rate`, `axis_position_error`, `spindle_speed_deviation`, `power_consumption_delta`) over WebSockets.
+- **Three Specialized ML Risk Pipelines**: Combines `IsolationForest`, `RandomForestClassifier`, `XGBClassifier`, and `LinearRegression` for continuous anomaly, scrap, and stockout forecasting.
+- **Autonomous Multi-Agent Orchestration**: Five specialized agents (`maintenance`, `production`, `supplychain`, `orchestrator`, `supervisor`) coordinate cross-domain responses without manual intervention.
+- **Standardized MCP Tool Execution**: Agents interact with plant operations through a dedicated **FastMCP** server exposing 9 typed operational tools.
+- **Persistent RAG Memory & LangGraph Reflexion**: Resolved incidents are evaluated for intervention timing (`too early`, `late`, `correct`) and stored in **ChromaDB** (`all-MiniLM-L6-v2` embeddings) for future retrieval.
+- **Interactive Twilio Voice Escalation**: High-impact incidents place real voice calls with DTMF keypad handling (`1` Approve, `2` Reject, `3` Conference) that stream live updates back to the dashboard.
+- **Automated Incident Reporting**: Generates structured JSON and formatted **ReportLab PDF** incident reports with full agent reasoning traces.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    UI["Next.js 16 Operations Console (:3000)\nReact 19 · Zustand · Tailwind v4 · Recharts"]
+
+    GW["Java Spring Boot 4 Gateway (:8080)\nREST Controllers · WebSocketRelayService · TwilioService · JPA"]
+
+    PG[("PostgreSQL\n11 Plant Tables")]
+    TW["Twilio Voice API\nTwiML & DTMF Webhooks"]
+
+    ML["Python ML & Agent API (:8000)\nFastAPI · scikit-learn · XGBoost · Groq Agents"]
+    MCP["FastMCP Tool Server (:8001)\n9 Operational Tools · ReportLab PDFs"]
+    RAG[("ChromaDB + LangGraph\nRAG Memory & Reflexion")]
+    SQL[("SQLite Store\nOperational State")]
+
+    SIM["Sensor Telemetry Service (:8765)\n12-Machine CNC Stream (5s tick)"]
+
+    UI <-->|"HTTP /api/* & WS /ws"| GW
+    GW <-->|"Spring Data JPA"| PG
+    GW <-->|"REST & TwiML Callbacks"| TW
+    GW -->|"HTTP Proxy (/predict/*, /agent/run)"| ML
+    SIM -->|"WS /ws"| ML
+    ML -->|"WS /ws/sensor-stream"| GW
+    ML <-->|"MCP Tool Calls"| MCP
+    ML <-->|"Retrieve & Learn"| RAG
+    MCP <-->|"Read / Write"| SQL
 ```
 
-- **Frontend** owns visual state, polls the backend, listens to a WebSocket relay, and triggers a demo escalation 10 seconds after page load.
-- **Java Backend** is the API gateway: it proxies requests to the Python services, persists state in PostgreSQL, relays WS frames to browser clients, and places Twilio calls.
-- **Python ML API** runs three scikit-learn models, hosts the LangChain-style agent runtime backed by Groq (`llama-3.3-70b-versatile`), and bridges the simulator stream.
-- **Sensor Simulator** runs a baseline + noise model for 12 machines on a 5 s tick, with anomaly-injection endpoints for live demos.
+### Service Responsibilities
+
+| Service | Role |
+|---|---|
+| **Operations Console (`frontend/`)** | Real-time plant dashboard managing fleet status, KPIs, streaming agent logs, incident resolution, inventory reorders, and live escalation banners. |
+| **Spring Boot Gateway (`ignitrix-master/`)** | Central API gateway, PostgreSQL persistence layer, WebSocket frame relay (`ws://localhost:8080/ws`), and Twilio voice escalation & webhook handler. |
+| **Python ML & Agent API (`aiml/`)** | FastAPI inference server running the 3 ML pipelines, 5 Groq-powered agents, LangGraph reflexion evaluator, ChromaDB RAG memory, and WebSocket stream bridge. |
+| **FastMCP Tool Server (`aiml/mcp/`)** | Isolated MCP server exposing 9 plant-control tools (maintenance scheduling, job halting/reassignment, supplier ETA lookup, PO creation, notifications, PDF reporting). |
+| **Sensor Telemetry Service (`aiml/simulator/`)** | Generates 5-second 8-channel CNC telemetry cycles for `M1`–`M12`, runs live ML scoring, and supports anomaly and cascade scenario triggers. |
+
+---
+
+## Autonomous Incident-to-Escalation Workflow
+
+```mermaid
+sequenceDiagram
+    participant SIM as Telemetry (:8765)
+    participant ML as ML & Agents (:8000)
+    participant MCP as FastMCP (:8001)
+    participant GW as Spring Boot (:8080)
+    participant TW as Twilio Voice
+    participant UI as Next.js Console (:3000)
+
+    SIM->>ML: Stream 8-channel sensor frame (M7)
+    ML->>GW: Relay SENSOR_UPDATE via WebSocket
+    GW->>UI: Push live telemetry & anomaly score
+    UI->>GW: POST /api/agent/run (orchestrator)
+    GW->>ML: Forward agent request
+    ML->>MCP: Execute tools (get_machine_status, schedule_maintenance, halt_production_job)
+    ML-->>GW: Return reasoning trace & actions taken
+    GW->>UI: Broadcast AGENT_ACTION
+    GW->>TW: POST /api/escalate -> Place voice call to supervisor
+    GW->>UI: Broadcast ESCALATION_PLACED
+    TW->>GW: POST /api/supervisor/respond (Digits=1 Approved)
+    GW->>UI: Broadcast SUPERVISOR_RESPONSE
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js 16, React 19, TypeScript 5, Tailwind CSS v4, Zustand 5, Recharts 3, Radix UI / shadcn, Lucide Icons, Axios |
+| **Backend Gateway** | Java 21, Spring Boot 4.0.6, Spring Web, Spring WebSocket, Spring Data JPA, PostgreSQL, Lombok, Jackson, Twilio Java SDK 11, Springdoc OpenAPI UI |
+| **ML & AI** | Python 3.10+, FastAPI, Uvicorn, scikit-learn, XGBoost, pandas, NumPy, joblib, Groq (`llama-3.3-70b-versatile`), LangChain, LangGraph, ChromaDB, SentenceTransformers (`all-MiniLM-L6-v2`), FastMCP, ReportLab |
+| **Persistence** | PostgreSQL (primary relational store), SQLite (MCP operational store), ChromaDB (vector incident memory) |
+
+---
+
+## Machine Learning Pipelines
+
+All models are trained via scripts in `aiml/models/` and served by `aiml/api/ml_service.py`:
+
+| Pipeline | Algorithms | Inputs & Outputs |
+|---|---|---|
+| **Equipment Health** (`train_equipment_model.py`) | `IsolationForest` + `RandomForestClassifier` | Ingests 8 CNC sensor features; outputs `anomaly_score`, `failure_predicted`, and normalized machine health score |
+| **Production Quality** (`train_production_model.py`) | `XGBClassifier` (XGBoost) | Evaluates machine telemetry and job parameters to predict `scrap_probability` and batch failure risk |
+| **Supply Chain Risk** (`train_supplychain_model.py`) | `RandomForestClassifier` + `LinearRegression` | Evaluates stock days remaining, supplier lead-time trends, open PO coverage, contention, and logistics risk to output `stockout_probability` and `days_until_stockout` |
+
+### 8-Channel CNC Telemetry Features
+
+`spindle_vibration_rms` · `motor_torque_current` · `spindle_temp` · `cutting_force_variance` · `coolant_flow_rate` · `axis_position_error` · `spindle_speed_deviation` · `power_consumption_delta`
+
+---
+
+## Multi-Agent System, MCP Tools & Memory
+
+### Autonomous Agents (`aiml/agents/`)
+
+Powered by Groq (`llama-3.3-70b-versatile`) with a deterministic execution path as backup:
+
+| Agent | Trigger Condition | Autonomous Actions |
+|---|---|---|
+| **Maintenance** | `equipment_anomaly_score > 0.85` or `spindle_temp ≥ 90 °C` | Notifies supervisor, schedules maintenance, and safely halts the active job at critical temperatures |
+| **Production** | `scrap_probability > 0.55` | Reassigns job to the healthiest available machine (`0.55–0.75`), or halts the job and files an incident report (`> 0.75`) |
+| **Supply Chain** | `stockout_probability > 0.75` or `lead_time > days_remaining` | Evaluates supplier ETAs, triggers emergency purchase orders, and escalates critical stockouts |
+| **Orchestrator** | Multi-domain cascade across equipment, production & supply | Sequences specialist agents in priority order (Maintenance → Production → Supply Chain) |
+| **Supervisor** | Financial impact > ₹5,00,000 or off-shift window (10 PM–6 AM) | Coordinates WhatsApp and Twilio voice call escalations |
+
+### FastMCP Operational Tools (`aiml/mcp/mcp_server.py`)
+
+Agents execute real plant operations through 9 MCP tools:
+- `get_machine_status` · `schedule_maintenance` · `halt_production_job` · `reassign_job`
+- `get_inventory_level` · `get_supplier_eta` · `trigger_reorder`
+- `notify_supervisor` · `file_incident_report` *(generates JSON & ReportLab PDF reports)*
+
+### Persistent Memory & Reflexion (`aiml/memory/`)
+- **Vector RAG (`memory_rag.py`)**: Embeds and retrieves historical incident resolutions using **ChromaDB** and `all-MiniLM-L6-v2`.
+- **Reflexion Evaluator (`reflexion_graph.py`)**: Uses **LangGraph** to evaluate resolved incidents (sensor history, action taken, outcome) and store structured lessons (`too early`, `late`, `correct`) for future agent decisions.
+
+---
+
+## Database & Persistence Model
+
+The PostgreSQL schema (`ignitrix-master/src/main/resources/schema.sql`) models the complete plant domain across 11 tables:
+- **Core Operations**: `machines`, `jobs`, `maintenance_schedule`, `incidents`
+- **Supply Chain**: `inventory`, `suppliers`, `supplier_skus`, `supplier_performance`, `purchase_orders`
+- **AI & Escalation Audit**: `agent_logs`, `escalations`
+
+---
+
+## Operations Console
+
+The Next.js 16 dashboard (`frontend/app/page.tsx`) provides:
+- **Fleet Health Grid (`MachineGrid` / `MachineCard`)**: 12 color-coded machine cards (`GREEN` healthy, `YELLOW` degraded, `RED` critical) showing live sensor readings, active job badges, anomaly scores, and health percentages.
+- **Plant KPIs & Service Health**: Live average fleet health, active alerts, open incident counts, and service health indicators (Java, Python ML, Telemetry).
+- **Agent Activity Feed (`AgentLogPanel` / `AgentLogItem`)**: Real-time stream of agent reasoning traces, MCP tool calls, and actions taken.
+- **Open Incidents & Resolution**: Interactive incident table with one-click resolution that triggers the LangGraph reflexion loop.
+- **Danger Zone Inventory (`InventoryTable`)**: Tracks critical SKUs with days-remaining vs. supplier lead-time indicators and one-click purchase order creation.
+- **Escalation Banner (`EscalationBanner`)**: Live status banner tracking supervisor voice-call approvals, rejections, or conference handoffs.
+
+See [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for color tokens, typography, and layout specifications.
 
 ---
 
@@ -65,299 +209,179 @@ This repository contains four cooperating services and a one-shot launcher.
 
 ```
 ignitrix/
-├── start_demo.py               One-shot launcher for all four services
-├── aiml/                       Python ML + agents + simulator
-│   ├── api/ml_service.py       FastAPI on :8000
-│   ├── simulator/              FastAPI on :8765
-│   ├── agents/                 5 LLM agents (maintenance, production, …)
-│   ├── models/                 scikit-learn training scripts
-│   ├── database/init_db.py     SQLite seed (12 machines, jobs, SKUs, …)
-│   ├── mcp/mcp_server.py       MCP tool server
-│   └── README.md               Detailed ML/agent API reference
-├── ignitrix-master/            Java Spring Boot 4 backend
-│   ├── src/main/java/.../
-│   │   ├── controller/         Agent, Escalation, Fleet, Incident, Inventory, System
-│   │   ├── service/            Database, PythonProxy, Twilio, WebSocketRelay
-│   │   ├── websocket/          FrontendWebSocketHandler
-│   │   └── model/repository/   JPA entities & repositories
+├── start_demo.py                   Unified launcher for all services
+├── DESIGN_SYSTEM.md                Color tokens, typography, and layout specs
+├── aiml/                           Python ML, agents, memory & telemetry
+│   ├── api/ml_service.py           FastAPI ML & agent gateway (:8000)
+│   ├── agents/                     5 autonomous agents (maintenance, production, supplychain, orchestrator, supervisor)
+│   ├── models/                     Training scripts for equipment, production & supply-chain models
+│   ├── memory/                     ChromaDB RAG memory & LangGraph reflexion evaluator
+│   ├── mcp/mcp_server.py           FastMCP tool server (:8001)
+│   ├── database/init_db.py         Operational SQLite schema & seed data
+│   ├── simulator/                  Live CNC telemetry service (:8765)
+│   ├── reports/                    Generated JSON & PDF incident reports
+│   └── README.md                   ML & agent API reference
+├── ignitrix-master/                Java Spring Boot 4 backend (:8080)
+│   ├── src/main/java/com/shrihari/ignitrix_backend/
+│   │   ├── controller/             Agent, Escalation, Fleet, Incident, Inventory, System controllers
+│   │   ├── service/                DatabaseService, PythonProxyService, TwilioService, WebSocketRelayService
+│   │   ├── websocket/              FrontendWebSocketHandler & SimulatorWebSocketClient
+│   │   ├── model/ & repository/    JPA entities & Spring Data repositories
+│   │   └── config/                 WebSocket & HTTP client configuration
 │   ├── src/main/resources/
-│   │   ├── application.properties
-│   │   ├── schema.sql · data.sql
-│   └── README.md               Detailed backend API reference
-├── frontend/                   Next.js 16 + React 19 dashboard
-│   ├── app/page.tsx            Top-level dashboard composition
-│   ├── components/             machine, agents, escalation, inventory, layout
-│   ├── store/useStore.ts       Zustand store + actions
-│   ├── lib/                    api/, websocket.ts, machineMockData.ts, demoSeeds.ts
-│   ├── hooks/                  useWebSocket, useLiveDrift, useNow
-│   └── types/                  Shared TS types
-└── DESIGN_SYSTEM.md            Color tokens, typography, spacing
+│   │   ├── application.properties  Service, PostgreSQL, and Twilio configuration
+│   │   ├── schema.sql & data.sql   PostgreSQL schema and initial plant data
+│   └── README.md                   Backend API reference
+└── frontend/                       Next.js 16 + React 19 operations console (:3000)
+    ├── app/page.tsx                Top-level dashboard composition
+    ├── components/                 machine, agents, escalation, inventory, layout, ui
+    ├── store/useStore.ts           Zustand state management
+    ├── lib/                        API clients & WebSocket client
+    ├── hooks/                      useWebSocket, useNow
+    └── types/                      Shared TypeScript interfaces
 ```
 
 ---
 
-## Quick Start
+## Prerequisites & Quick Start
 
-The fastest way to bring the whole stack up:
+### Prerequisites
+
+| Tool | Requirement |
+|---|---|
+| **Java** | JDK 21 |
+| **Maven** | 3.9+ (wrapper `./mvnw` included) |
+| **Python** | 3.10+ |
+| **Node.js** | 20+ |
+| **PostgreSQL** | Running instance reachable by the Spring Boot backend |
+| **ngrok** *(optional)* | Public HTTPS tunnel for Twilio voice webhook callbacks |
+
+### One-Command Launch
+
+Install dependencies first:
+
+```bash
+pip install -r aiml/requirements.txt
+cd frontend && npm install && cd ..
+```
+
+Start the entire stack with the unified launcher:
 
 ```bash
 python start_demo.py
 ```
 
-The launcher starts the simulator, ML API, Spring Boot backend, and Next.js dev server in that order, waits ~60 s, then opens `http://localhost:3000`.
+This launches the Sensor Telemetry Service, Python ML API, Spring Boot Backend, and Next.js Frontend in sequence, checks service health, and opens `http://localhost:3000`.
 
-### Manual start (four terminals)
+### Manual Startup (Individual Terminals)
 
 ```bash
-# 1. Sensor Simulator
-python aiml/simulator/sensor_simulator.py                              # :8765
+# 1. Sensor Telemetry Service (:8765)
+python aiml/simulator/sensor_simulator.py
 
-# 2. ML API
-uvicorn aiml.api.ml_service:APP --host 0.0.0.0 --port 8000             # :8000
+# 2. Python ML & Agent API (:8000)
+uvicorn aiml.api.ml_service:APP --host 0.0.0.0 --port 8000
 
-# 3. Spring Boot Backend
-cd ignitrix-master && ./mvnw spring-boot:run                           # :8080
+# 3. MCP Tool Server (:8001)
+python aiml/mcp/mcp_server.py
 
-# 4. Frontend
-cd frontend && npm install && npm run dev                              # :3000
+# 4. Java Spring Boot Backend (:8080)
+cd ignitrix-master && ./mvnw spring-boot:run
+
+# 5. Next.js Operations Console (:3000)
+cd frontend && npm run dev
 ```
-
-### Prerequisites
-
-| Tool | Version |
-|---|---|
-| Java | 21 |
-| Maven | 3.9+ (the wrapper `./mvnw` is included) |
-| Python | 3.10+ |
-| Node | 20+ |
-| PostgreSQL | running and reachable from the backend |
-| ngrok (optional) | for Twilio webhooks during local demos |
-
-A Python virtualenv at `aiml/venv/` is auto-detected by `start_demo.py`. Install Python deps with `pip install -r aiml/requirements.txt`.
 
 ---
 
 ## Services & Ports
 
-| Service | Port | Entry point | Purpose |
+| Service | Port | Entry Point | Role |
 |---|---|---|---|
-| Frontend | `3000` | `frontend/app/page.tsx` | Operations console |
-| Java backend | `8080` | `IgnitrixBackendApplication` | API gateway, WS relay, Twilio |
-| Python ML API | `8000` | `aiml/api/ml_service.py` | Predictions + agents + WS bridge |
-| Sensor simulator | `8765` | `aiml/simulator/sensor_simulator.py` | Live telemetry generator |
-| MCP tool server | `8001` | `aiml/mcp/mcp_server.py` | Internal tool execution |
-
-WebSocket endpoints:
-
-- `ws://localhost:8080/ws` — frontend-facing relay (SENSOR_UPDATE, AGENT_ACTION, ESCALATION_PLACED, SUPERVISOR_RESPONSE, INCIDENT_RESOLVED, DEMO_RESET)
-- `ws://localhost:8000/ws/sensor-stream` — bridged simulator feed
-- `ws://localhost:8765/ws` — raw simulator feed
-
----
-
-## End-to-End Data Flow
-
-1. Simulator runs a 5 s tick. For each of the 12 machines it produces a sensor reading, calls `predict_equipment` and `predict_production` internally, persists health to SQLite, and broadcasts the frame on `ws://localhost:8765/ws`.
-2. ML API subscribes to that socket and re-broadcasts at `ws://localhost:8000/ws/sensor-stream`.
-3. Java backend's `WebSocketRelayService` consumes the bridged feed (when `python.sensor.stream.enabled=true`) and pushes the frames to all connected browser clients on `ws://localhost:8080/ws`.
-4. Frontend's `lib/websocket.ts` parses each frame, calls `useStore.updateSensorReading(machineId, …)`, and the `MachineCard` re-renders.
-5. When a model crosses a risk threshold, an agent (or the orchestrator) is invoked via `POST /api/agent/run`, the result is stored as an `AgentLog`, and an `AGENT_ACTION` event is broadcast.
-6. If the supervisor agent decides escalation is needed (or the frontend's 10 s demo timer fires), `POST /api/escalate` runs through the backend's `TwilioService` and a real call is placed.
-
----
-
-## Frontend Demo Behavior
-
-The dashboard is intentionally robust for demos — it stays populated even when individual services are offline.
-
-| Panel | Real source | Demo fallback |
-|---|---|---|
-| Machine grid (12 cards) | `GET /api/fleet` + WS `SENSOR_UPDATE` | `lib/demoSeeds.ts` 12-machine fleet + `lib/machineMockData.ts` per-machine seed values |
-| Live values per card | WS `SENSOR_UPDATE` | `hooks/useLiveDrift.ts` synthesizes per-machine readings every 2.5 s with a clamped random walk; values re-randomize on every refresh |
-| KPI: Avg Health | live `sensorReadings` map | drift-driven |
-| Agent Activity panel | WS `AGENT_ACTION` | 5 hardcoded entries (one per agent type) seeded on mount |
-| Open Incidents table | `GET /api/incidents/open` | 3 hardcoded incidents (INC-1040/41/42) |
-| Danger Zone Inventory | `GET /api/inventory` | 4 hardcoded danger SKUs |
-| Service health dots | `GET /api/health` | All-OK if endpoint missing |
-| Escalation banner | WS `ESCALATION_PLACED` | Auto-fires 10 s after page load via `POST /api/escalate`; if backend is offline the banner is still rendered locally |
-| LIVE / RECONNECTING pill | `wsConnected` flag | Drift loop sets `wsConnected=true` so the pill stays LIVE |
-
-Important behaviors:
-
-- **Real data overrides drift.** `useLiveDrift` skips any machine whose last reading is fresher than 8 seconds.
-- **Per-refresh variation.** `initialDriftHealth` adds ±6 % jitter on top of the static seed at first tick, so every reload looks different.
-- **No flat 0.575 collapse.** `MachineCard` treats the simulator's flat `~0.575` health value as missing and falls back to the seeded value, so cards never converge to the same number.
-- **Diagnostic logs.** `lib/api/machineApi.ts` and `lib/websocket.ts` log `[Fleet]` and `[WS SENSOR_UPDATE]` so you can confirm distinct machine-level data in the browser console.
-
----
-
-## Agents
-
-All five agents live in `aiml/agents/` and are dispatched through `POST /api/agent/run` (frontend) → `POST /agent/run` (ML API).
-
-| Agent | Trigger | Action |
-|---|---|---|
-| `maintenance` | `equipment_anomaly_score > 0.85` | Notify supervisor, schedule maintenance, halt job if temp ≥ 90 °C |
-| `production` | `scrap_probability > 0.55` | Reassign to healthier machine, or halt + file incident if > 0.75 |
-| `supplychain` | `stockout_probability > 0.75` | Emergency reorder via best supplier, escalate if lead-time exceeds days remaining |
-| `orchestrator` | Cascade across equipment + production for the same machine/job | Sequences specialist agents, prioritizes maintenance |
-| `supervisor` | Financial impact > ₹5,00,000 or 10 PM–6 AM window | WhatsApp + voice call escalation |
-
-LLM: Groq `llama-3.3-70b-versatile`. If the API key is missing or rate-limited, every agent has a deterministic fallback path. Each agent call can take 5–15 s due to multi-step tool loops — the Java backend's HTTP timeouts are tuned accordingly.
-
-See [aiml/README.md](aiml/README.md) for full request/response schemas, decision thresholds, and sample reasoning traces.
-
----
-
-## Twilio Voice Escalation
-
-The frontend triggers an escalation 10 seconds after page load (see `app/page.tsx`'s `DEMO_ESCALATION` constant). The flow:
-
-```
-Frontend timeout (10 s)
-  └─ POST /api/escalate { message, channel: "voice", supervisor_phone, incident_id, financial_impact_inr }
-       └─ EscalationController.escalate()
-            ├─ DatabaseService.saveEscalation(...)
-            ├─ TwilioService.makeVoiceCall(escalationId, message, toNumber)
-            │     └─ Twilio dials supervisor_phone
-            │     └─ Twilio fetches ${APP_PUBLIC_URL}/api/twiml/{id}
-            │            └─ TwiML: "Press 1 approve, 2 reject, 3 conference"
-            └─ FrontendWebSocketHandler.broadcast(ESCALATION_PLACED)
-
-Supervisor presses key on phone
-  └─ Twilio POSTs /api/supervisor/respond?escalation_id={id} (form-encoded Digits=1|2|3)
-       └─ DatabaseService.updateEscalationResponse(...)
-       └─ broadcast(SUPERVISOR_RESPONSE)
-       └─ Frontend banner flips to "approved" / "rejected" / opens conference
-```
-
-Configured in `ignitrix-master/src/main/resources/application.properties`:
-
-```
-twilio.account.sid=...
-twilio.auth.token=...
-twilio.from.number=...        # must be a Twilio-owned number
-twilio.supervisor.number=...  # destination (must differ from from.number)
-app.public.url=${APP_PUBLIC_URL}
-```
-
-For the call to actually connect, `APP_PUBLIC_URL` must be a public HTTPS URL (typically ngrok) so Twilio can fetch the TwiML document. If the call fails or Twilio creds are missing, the frontend still renders the escalation banner with `callPlaced: false`.
-
-The frontend changes the destination number by editing `DEMO_SUPERVISOR_PHONE` in `frontend/app/page.tsx`. Twilio rejects calls where the to-number equals the from-number, so make sure they differ.
+| **Operations Console** | `3000` | `frontend/app/page.tsx` | Real-time plant dashboard |
+| **Spring Boot Gateway** | `8080` | `IgnitrixBackendApplication` | REST API gateway, PostgreSQL persistence, WS relay, Twilio |
+| **Python ML & Agent API** | `8000` | `aiml/api/ml_service.py` | ML inference, LLM agents, WS stream bridge |
+| **MCP Tool Server** | `8001` | `aiml/mcp/mcp_server.py` | Agent tool execution (inventory, jobs, maintenance, reports) |
+| **Sensor Telemetry Service** | `8765` | `aiml/simulator/sensor_simulator.py` | 12-machine CNC telemetry stream & scenario triggers |
 
 ---
 
 ## Configuration Reference
 
-### Frontend (`frontend/.env.local` — optional)
+### Frontend (`frontend/.env.local`)
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `BHARATAUTO_BACKEND_ORIGIN` | `http://localhost:8080` | Origin for `/api/*` rewrites in `next.config.ts` |
-| `NEXT_PUBLIC_SENSOR_WS_URL` | `ws://localhost:8000/ws/sensor-stream` | WebSocket source for live readings |
+| `BHARATAUTO_BACKEND_ORIGIN` | `http://localhost:8080` | Target origin for `/api/*` rewrites in `next.config.ts` |
+| `NEXT_PUBLIC_SENSOR_WS_URL` | `ws://localhost:8000/ws/sensor-stream` | WebSocket URL for live telemetry |
 
-### Backend (`ignitrix-master/src/main/resources/application.properties`)
+### Java Backend (`ignitrix-master/src/main/resources/application.properties`)
 
-| Key | Notes |
+| Key | Purpose |
 |---|---|
-| `spring.datasource.{url,username,password}` | PostgreSQL connection |
-| `python.ml.url` | ML API origin (default `http://localhost:8000`) |
-| `python.mcp.url` | MCP server origin (default `http://localhost:8001`) |
-| `python.simulator.ws` | Raw simulator WS |
-| `python.sensor.stream.ws` | Bridged simulator WS the backend consumes |
-| `python.sensor.stream.enabled` | Set to `true` to relay sensor data to browsers |
-| `twilio.*` | Twilio credentials and numbers |
-| `app.public.url` | Public HTTPS URL for Twilio webhooks |
+| `spring.datasource.url` / `username` / `password` | PostgreSQL connection settings |
+| `python.ml.url` | Python ML API origin (default `http://localhost:8000`) |
+| `python.mcp.url` | MCP tool server origin (default `http://localhost:8001`) |
+| `python.simulator.ws` | Raw telemetry WebSocket (`ws://localhost:8765/ws`) |
+| `python.sensor.stream.ws` | Bridged telemetry WebSocket (`ws://localhost:8000/ws/sensor-stream`) |
+| `python.sensor.stream.enabled` | Enables WebSocket relay from Python ML to frontend clients |
+| `twilio.account.sid` / `auth.token` / `from.number` / `supervisor.number` | Twilio voice credentials and phone numbers |
+| `app.public.url` | Public HTTPS base URL for Twilio TwiML and webhook callbacks |
 
-### ML services (`aiml/.env`)
+### Python ML & Agents (`aiml/.env`)
 
-| Key | Default |
+| Key | Purpose |
 |---|---|
-| `GROQ_API_KEY` | Required for live LLM agents |
-| `JAVA_BACKEND_URL` | `http://localhost:8080` |
-| `DB_PATH` | `./database/bharat_auto.db` |
-| `DEMO_MODE` | `true` shortens cascade ramp from 20 to 18 cycles |
+| `GROQ_API_KEY` | API key for Groq `llama-3.3-70b-versatile` agent reasoning |
+| `JAVA_BACKEND_URL` | Spring Boot gateway URL (default `http://localhost:8080`) |
+| `DB_PATH` | Path to SQLite operational DB (default `./database/bharat_auto.db`) |
 
 ---
 
-## Useful Endpoints
+## API & WebSocket Reference
 
-### System
+### Java Gateway (`http://localhost:8080`)
+Interactive Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`.
 
-- `GET  /api/health` — Java + Python + simulator status dots
-- `POST /api/demo/reset` — resets fleet, clears incidents
-
-### Fleet
-
-- `GET  /api/fleet` — 12-machine summary
-- `GET  /api/machine/{id}` — single machine detail
-
-### Inventory
-
-- `GET  /api/inventory`
-- `POST /api/inventory/reorder`
-
-### Incidents
-
-- `GET  /api/incidents` (optional filters)
-- `GET  /api/incidents/open`
-- `POST /api/incidents/{id}/resolve`
-
-### Agent
-
-- `POST /api/agent/run` — `{ agent_type, params }`
-
-### Escalation
-
-- `POST /api/escalate`
-- `POST /api/supervisor/respond` (Twilio webhook)
-- `GET  /api/escalation/{id}/status`
-- `GET  /api/twiml/{escalationId}`
-
-### Simulator (direct)
-
-- `GET  /simulate/status` (port 8765)
-- `GET  /simulate/trigger-anomaly/{machineId}`
-- `POST /demo/trigger-cascade` — cascades equipment + production + supply chain for M7 / JOB-441 / SKU-BEARING-7204
-
-Swagger UI for the backend: `http://localhost:8080/swagger-ui/index.html`.
-
----
-
-## Demo Reset
-
-To run the demo back-to-back without restarting services:
-
-1. Click **Demo Reset** in the dashboard header (calls `POST /api/demo/reset`).
-2. The backend resets machine health, resolves open incidents, and broadcasts `DEMO_RESET`.
-3. The frontend clears agent logs and the escalation banner, then reloads fleet/inventory/incidents.
-
-To replay the full cascade scenario:
-
-```bash
-curl -X POST http://localhost:8765/demo/trigger-cascade
-```
-
-This injects the M7 anomaly, sets `JOB-441` scrap probability to 0.72, and crashes `SKU-BEARING-7204` to 3 days remaining with a 9-day lead time.
-
----
-
-## Troubleshooting
-
-| Symptom | Likely cause | Fix |
+| Category | Endpoint | Description |
 |---|---|---|
-| Cards all show identical health/anomaly | Backend simulator returning flat ML scores for every baseline machine | The frontend already detects this and falls back to seeds + drift; check the browser console for `[Fleet]` and `[WS SENSOR_UPDATE]` logs |
-| Header pill stuck on RECONNECTING | Java backend not running or WS path wrong | Verify `ws://localhost:8080/ws` is reachable; the drift loop normally sets it LIVE |
-| Twilio call never rings | Missing `APP_PUBLIC_URL` or `from`/`to` numbers identical | Set ngrok URL; ensure `twilio.from.number` is a Twilio-owned number distinct from `supervisor_phone` |
-| Agent calls time out | Groq rate limit on free tier | Lower `max_iterations` in `aiml/agent_runtime.py`, or upgrade plan |
-| `npm run dev` shows TS errors | Cached `tsbuildinfo` | Delete `frontend/tsconfig.tsbuildinfo` and `frontend/.next/` |
-| Spring Boot fails to start | PostgreSQL not running or wrong creds | Check `spring.datasource.*` |
-| Simulator returns 12 identical readings | Same baseline noise input feeding the model | Trigger an anomaly with `/simulate/trigger-anomaly/{id}` to spread the values |
+| **System** | `GET /api/health` | Health status of Java, Python ML, and Telemetry services |
+| | `POST /api/demo/reset` | Resets fleet health scores and clears open incidents |
+| **Fleet** | `GET /api/fleet` | Summary of all 12 CNC machines |
+| | `GET /api/machine/{id}` | Detailed telemetry and status for a single machine |
+| **Inventory** | `GET /api/inventory` | Inventory levels with danger-zone calculation |
+| | `POST /api/inventory/reorder` | Places a purchase order via MCP and persists it |
+| **Incidents** | `GET /api/incidents` | List all incidents (supports filtering) |
+| | `GET /api/incidents/open` | List currently open incidents |
+| | `POST /api/incidents/{id}/resolve` | Marks an incident resolved and triggers reflexion |
+| **Agents** | `POST /api/agent/run` | Executes `{ agent_type, params }` and persists the `AgentLog` |
+| **Escalation** | `POST /api/escalate` | Places a Twilio voice call and broadcasts `ESCALATION_PLACED` |
+| | `POST /api/supervisor/respond` | Twilio webhook handling keypad digits (`1`, `2`, `3`) |
+| | `GET /api/escalation/{id}/status` | Retrieves current escalation state |
+| | `GET /api/twiml/{escalationId}` | Serves TwiML voice script to Twilio |
+
+### Python ML & Telemetry (`:8000` & `:8765`)
+
+| Service | Endpoint | Description |
+|---|---|---|
+| **ML API (:8000)** | `GET /fleet/status` | Current fleet health snapshot |
+| | `POST /predict/equipment` | Equipment anomaly & failure inference |
+| | `POST /predict/production` | Production batch scrap probability inference |
+| | `POST /predict/supplychain` | Stockout probability & days-remaining inference |
+| | `POST /agent/run` | Direct agent execution endpoint |
+| **Telemetry (:8765)** | `GET /simulate/status` | Current live telemetry snapshot for `M1`–`M12` |
+| | `GET /simulate/trigger-anomaly/{machineId}` | Injects progressive sensor degradation on target machine |
+| | `POST /demo/trigger-cascade` | Triggers a coordinated equipment + production + supply-chain cascade |
+
+### WebSocket Streams
+- `ws://localhost:8080/ws` — Frontend-facing relay (`SENSOR_UPDATE`, `AGENT_ACTION`, `ESCALATION_PLACED`, `SUPERVISOR_RESPONSE`, `INCIDENT_RESOLVED`, `DEMO_RESET`)
+- `ws://localhost:8000/ws/sensor-stream` — Bridged live telemetry stream
+- `ws://localhost:8765/ws` — Raw telemetry feed
 
 ---
 
-## Component-level docs
+## Component Documentation
 
-- Backend API contract and Twilio details: [`ignitrix-master/README.md`](ignitrix-master/README.md)
-- ML API, agents, and simulator endpoints: [`aiml/README.md`](aiml/README.md)
-- Visual design tokens: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
+- **Backend API & Twilio Integration**: [`ignitrix-master/README.md`](ignitrix-master/README.md)
+- **ML Models, Agents & Telemetry Schemas**: [`aiml/README.md`](aiml/README.md)
+- **UI Design System**: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
